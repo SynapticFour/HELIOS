@@ -1,6 +1,6 @@
 # Getting started
 
-HELIOS writes a signed check trail for a pipeline export that is already a file on disk. It does not call other programs to produce that file.
+HELIOS seals a copy of an access log and the reports of analysis runs. It writes a signed check trail for a pipeline export that is already a file on disk. It does not call other programs to produce that file.
 
 ## Prerequisites
 

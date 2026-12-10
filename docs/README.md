@@ -2,7 +2,7 @@
 
 Every document under `docs/`, grouped as a tutorial, how-to guides, reference, and explanation. One line each.
 
-HELIOS writes a signed check trail for a file already on disk. It does not call other programs. A run is not a certification.
+HELIOS seals a copy of an access log and the reports of analysis runs. It writes a signed check trail for a file already on disk. It does not call other programs. A run is not a certification.
 
 ## Tutorial
 
