@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- **Security: `requirements.lock`.** `brotli` 1.2.1 (GHSA-9v8h-qqgm-4m35), `certifi` 2026.11.20 (GHSA-6q48-6c7w-9gw2), `pillow` 13.0.0 (the 12.3.0 image-decoder advisories). WeasyPrint 70 already allows Pillow >= 9.1.0.
+## [0.1.3] - 2026-12-10
+
+- **Security: `requirements.lock`.** `brotli` 1.2.1 (GHSA-9v8h-qqgm-4m35), `certifi` 2026.11.20 (GHSA-6q48-6c7w-9gw2), `pillow` 13.0.0 (the 12.3.0 image-decoder advisories). WeasyPrint 70 already allows Pillow >= 9.1.0. The GHCR image installs the wheel and resolves these from PyPI at build time.
 - The GHCR image installs `helios_audit-*.whl` under its real filename. `pip` rejects a renamed `helios.whl`. The owner in the image tag is lowercased.
 
 ## [0.1.2] - 2026-10-03
