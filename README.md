@@ -1,6 +1,8 @@
 # HELIOS
 
-HELIOS writes a signed check trail for a pipeline whose export is already a file on disk. It does not call other programs to run that pipeline.
+HELIOS seals a copy of an access log and the reports of analysis runs. Open the signed file and check the seal. If it matches, this is the report that was signed.
+
+It writes a signed check trail for a pipeline whose export is already a file on disk. It does not call other programs to run that pipeline.
 
 For someone who already has that export and wants the signature and the tamper check.
 
