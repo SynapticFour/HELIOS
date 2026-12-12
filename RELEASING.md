@@ -1,6 +1,6 @@
 # Releasing `helios-audit`
 
-**Status: Alpha.** HELIOS produces technical audit evidence. A PyPI release is not a certification, accreditation, or regulatory approval.
+**Status: Early use.** HELIOS produces technical audit evidence. A PyPI release is not a certification, accreditation, or regulatory approval.
 
 Package metadata (must stay aligned):
 
@@ -9,7 +9,7 @@ Package metadata (must stay aligned):
 | PyPI / project name | `helios-audit` (`pyproject.toml` `[project].name`) |
 | Import package | `helios` |
 | Console script | `helios` |
-| Current version | `0.1.2` (`pyproject.toml` and `helios.__version__`) |
+| Current version | `0.1.3` (`pyproject.toml` and `helios.__version__`) |
 | Python | `>=3.11` |
 | Build backend | `hatchling` |
 | Publish workflow | [`.github/workflows/release.yml`](.github/workflows/release.yml) on tag `v*` |
