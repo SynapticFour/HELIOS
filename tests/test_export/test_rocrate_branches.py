@@ -2,8 +2,15 @@
 
 from __future__ import annotations
 
+from urllib.parse import urlparse
+
 from helios.core.audit_record import AuditRecord, CheckResult
 from helios.export.rocrate import record_check_standard_map
+
+
+def _hostname_is(value: str, host: str) -> bool:
+    name = urlparse(value).hostname
+    return name == host or (name is not None and name.endswith("." + host))
 
 
 def test_record_check_standard_map_fallback_from_evidence() -> None:
@@ -32,4 +39,4 @@ def test_record_check_standard_map_default_when_missing() -> None:
 def test_record_check_standard_map_from_registered_standards() -> None:
     record = AuditRecord(pipeline_name="x", executor="nextflow", checks=[])
     mapped = record_check_standard_map("GA4GH-MANE-001", record)
-    assert any("ga4gh.org" in item or item.startswith("ACMG") for item in mapped)
+    assert any(_hostname_is(item, "ga4gh.org") or _hostname_is(item, "acmg.net") for item in mapped)

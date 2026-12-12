@@ -28,8 +28,9 @@ STORAGE_DEP = Depends(get_storage)
 SETTINGS_DEP = Depends(get_settings)
 
 
-def _temp_path(prefix: str, suffix: str) -> Path:
-    handle, name = tempfile.mkstemp(prefix=prefix, suffix=suffix)
+def _temp_path(suffix: str) -> Path:
+    """Create an empty temp file whose name does not include the request id."""
+    handle, name = tempfile.mkstemp(prefix="helios-", suffix=suffix)
     os.close(handle)
     return Path(name)
 
@@ -52,7 +53,7 @@ def report_json(
     record = storage.get_record(run_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Run not found")
-    target = _temp_path(f"helios-{run_id}-", ".json")
+    target = _temp_path(".json")
     export_json(record, target, include_ai_act=settings.export.ai_act_fragment)
     return FileResponse(
         target,
@@ -68,7 +69,7 @@ def report_pdf(run_id: UUID, storage: AuditStorage = STORAGE_DEP) -> FileRespons
     record = storage.get_record(run_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Run not found")
-    target = _temp_path(f"helios-{run_id}-", ".pdf")
+    target = _temp_path(".pdf")
     export_pdf(record, target)
     return FileResponse(
         target,
@@ -84,9 +85,9 @@ def report_rocrate(run_id: UUID, storage: AuditStorage = STORAGE_DEP) -> FileRes
     record = storage.get_record(run_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Run not found")
-    crate_dir = Path(tempfile.mkdtemp(prefix=f"helios-{run_id}-rocrate-"))
+    crate_dir = Path(tempfile.mkdtemp(prefix="helios-rocrate-"))
     export_rocrate(record, crate_dir)
-    zip_path = _temp_path(f"helios-{run_id}-", ".zip")
+    zip_path = _temp_path(".zip")
     with ZipFile(zip_path, "w", ZIP_DEFLATED) as archive:
         for item in crate_dir.rglob("*"):
             if item.is_file():
