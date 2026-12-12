@@ -2,11 +2,11 @@
 
 Survivability notes. **True on `origin/main` today.** Not legal advice. Not certification.
 
-Checked on 2026-10-14. Release tags: `git tag` (do not copy a tag or commit SHA into this file). This repository has no `VERSIONS.lock`. Package version: `pyproject.toml`. PyPI `helios-audit` **0.1.2** is the version recorded by the 2026-10 registry query and matches git tag `v0.1.2`. `main` can be ahead of that tag.
+Checked on 2026-12-12. Release tags: `git tag` (do not copy a tag or commit SHA into this file). This repository has no `VERSIONS.lock`. Package version: `pyproject.toml`. PyPI `helios-audit` **0.1.3** matches git tag `v0.1.3`. `main` is ahead of that tag.
 
 ## What this project is
 
-Genomics pipeline **audit evidence** framework: signed audit trails, checks, exports (JSON / PDF / RO-Crate per product docs). Reads export JSON from disk; does **not** call Ferrum/Helix APIs or orchestrate them. License: **Apache-2.0**. Maturity on this branch: **Early use** (registry HELIOS-MATURITY-001). The claim's plain text still says early access. Until this branch is merged, `origin/main` still says Early access / Alpha. Console script: `helios`. Import package: `helios`.
+Genomics pipeline **audit evidence** framework: signed audit trails, checks, exports (JSON / PDF / RO-Crate per product docs). Reads export JSON from disk; does **not** call Ferrum/Helix APIs or orchestrate them. License: **Apache-2.0**. Maturity on this branch: **Early use** (registry HELIOS-MATURITY-001). The claim's plain text still says early access. Console script: `helios`. Import package: `helios`.
 
 ## Build from a clean machine (from a given tag)
 
@@ -25,7 +25,7 @@ Genomics pipeline **audit evidence** framework: signed audit trails, checks, exp
 git clone https://github.com/SynapticFour/HELIOS.git
 cd HELIOS
 git tag -l 'v*'
-git checkout <tag>     # tag v0.1.2 matches the recorded PyPI 0.1.2; main may be ahead
+git checkout <tag>     # tag v0.1.3 matches PyPI 0.1.3; main is ahead of that tag
 # git checkout main
 python3.11 -m venv .venv
 . .venv/bin/activate
@@ -77,7 +77,7 @@ HELIOS is maintained by a single steward (Synaptic Four). To reduce dependence o
 
 | Action | Command |
 |--------|---------|
-| Install (PyPI pin recorded 2026-10) | `pip install helios-audit==0.1.2` **or** clone the `v0.1.2` tag → venv → `make install` |
+| Install (PyPI, tag v0.1.3) | `pip install helios-audit==0.1.3` **or** clone the `v0.1.3` tag → venv → `make install` |
 | Install (from main) | Clone → Python 3.11 venv → `make install` (version is `pyproject.toml`; it can be ahead of the tag) |
 | Prove | `make prove` |
 | Start dashboard | set `HELIOS_DASHBOARD_API_KEY` → `make up` |

@@ -5,7 +5,7 @@
 The public status is Early use. Registry: HELIOS-MATURITY-001. Install from PyPI (see [RELEASING.md](../RELEASING.md)):
 
 ```bash
-pip install helios-audit==0.1.2
+pip install helios-audit==0.1.3
 ```
 
 From a clone:

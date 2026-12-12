@@ -18,14 +18,14 @@ Conformance of a running HTTP API stays in [Helix](https://github.com/SynapticFo
 
 - It reads export JSON from disk and writes a signed check trail. It does not call other product APIs and it does not orchestrate them. Registry: TOOL-HELIOS-USE-001.
 - `make prove` signs a fixture chain and rejects a tampered chain. No Nextflow and no network. Registry: TOOL-HELIOS-STATUS-001.
-- The package name is `helios-audit`. PyPI `0.1.2` is the version in `pyproject.toml` and the version the 2026-10 registry query recorded. Git tag `v0.1.2` peels to `eda6417555052598650e0bafd3c230cd7b69f198`. This default branch is seven commits after that tag.
+- The package name is `helios-audit`. `pyproject.toml` and PyPI are `0.1.3`. Git tag `v0.1.3` peels to `0a62f949a946aaae39f594f4644a24fe00b51963`. This default branch is four commits after that tag, at `61020c2752665d0968dcbc2d6965f8f9b2f8d151`.
 
 ## Limits
 
 - Early use is not general availability and not a certificate. Registry: HELIOS-MATURITY-001.
 - The file it reads is an export already on disk. Registry: TOOL-HELIOS-USE-001.
 - `make prove` is not a certification. The workflow that runs the tests does not start on every push. It starts when someone asks. Registry: TOOL-HELIOS-STATUS-001.
-- Later commits on this default branch may be ahead of tag `v0.1.2` and of the PyPI line. `pip install helios-audit==0.1.2` matches the tag, not necessarily this commit.
+- `pip install helios-audit==0.1.3` matches tag `v0.1.3`, not this commit. This default branch is four commits after that tag.
 - It does not check that a GA4GH HTTP service conforms. That is Helix and HelixTest.
 - The dashboard (`make up`) is optional and needs `HELIOS_DASHBOARD_API_KEY`.
 
