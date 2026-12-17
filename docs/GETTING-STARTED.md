@@ -1,6 +1,6 @@
 # Getting started
 
-HELIOS seals a copy of an access log and the reports of analysis runs. It writes a signed check trail for a pipeline export that is already a file on disk. It does not call other programs to produce that file.
+HELIOS seals a copy of an access log and the reports of analysis runs. It writes a signed check trail for a pipeline export that is already a file on disk. It does not produce that file itself; `helios run -- <command>` can start the command that does.
 
 ## Prerequisites
 
@@ -15,7 +15,7 @@ make prove
 
 You should see `[prove] OK — valid chain signed; tamper rejected` and a non-zero exit recorded for the tampered chain. `make prove` signs a fixture and rejects a tampered one. It does not run Nextflow and it does not use the network. The steps are in [PROVE.md](PROVE.md).
 
-PyPI `helios-audit` 0.1.3 matches git tag `v0.1.3`. That tag peels to `0a62f949a946aaae39f594f4644a24fe00b51963`. This default branch is `61020c2752665d0968dcbc2d6965f8f9b2f8d151` (`v0.1.3-4-g61020c2`). `pip install helios-audit==0.1.3` matches the tag, not this commit. The version in `pyproject.toml` is `0.1.3`.
+PyPI `helios-audit` 0.1.3 matches git tag `v0.1.3`. That tag peels to `0a62f949a946aaae39f594f4644a24fe00b51963`. The default branch is ahead of it. `pip install helios-audit==0.1.3` matches the tag, not this commit. The version in `pyproject.toml` is `0.1.3`.
 
 ## From the quickstart, after install
 

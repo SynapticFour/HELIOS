@@ -7,16 +7,19 @@ when the signer fingerprint matches a public key in the configured trust store.
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
-from cryptography.exceptions import InvalidSignature
+from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives.serialization import BestAvailableEncryption, NoEncryption
 from pydantic import BaseModel, Field
+
+logger = logging.getLogger(__name__)
 
 
 class AuditSignature(BaseModel):
@@ -30,15 +33,14 @@ class AuditSignature(BaseModel):
     public_key_pem: str | None = None
 
 
+def default_key_dir() -> Path:
+    """Directory for keys and trust store: HELIOS_KEY_DIR, else ``~/.helios/keys``."""
+    return Path(os.environ.get("HELIOS_KEY_DIR") or "~/.helios/keys").expanduser()
+
+
 def _key_dir(base_dir: Path | None = None) -> Path:
     """Resolve key storage directory with restrictive permissions."""
-    env_override = os.environ.get("HELIOS_KEY_DIR")
-    if base_dir is not None:
-        root = base_dir
-    elif env_override:
-        root = Path(env_override).expanduser()
-    else:
-        root = Path("~/.helios/keys").expanduser()
+    root = base_dir if base_dir is not None else default_key_dir()
     root.mkdir(parents=True, exist_ok=True)
     root.chmod(0o700)
     return root
@@ -121,18 +123,16 @@ def load_private_key(private_key_path: Path) -> Ed25519PrivateKey:
 
 def iter_trusted_public_keys(trusted_keys_dir: Path | None = None) -> list[Ed25519PublicKey]:
     """Load Ed25519 public keys from ``*.pub`` files in the trust store."""
-    if trusted_keys_dir is not None:
-        directory = trusted_keys_dir
-    else:
-        env_override = os.environ.get("HELIOS_KEY_DIR")
-        directory = (
-            Path(env_override).expanduser() if env_override else Path("~/.helios/keys").expanduser()
-        )
+    directory = trusted_keys_dir if trusted_keys_dir is not None else default_key_dir()
     if not directory.is_dir():
         return []
     keys: list[Ed25519PublicKey] = []
     for path in sorted(directory.glob("*.pub")):
-        loaded = serialization.load_pem_public_key(path.read_bytes())
+        try:
+            loaded = serialization.load_pem_public_key(path.read_bytes())
+        except (OSError, ValueError, UnsupportedAlgorithm) as exc:
+            logger.warning("Ignoring unreadable public key %s: %s", path, exc)
+            continue
         if isinstance(loaded, Ed25519PublicKey):
             keys.append(loaded)
     return keys

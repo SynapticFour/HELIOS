@@ -2,6 +2,15 @@
 
 from __future__ import annotations
 
+import re
+
+_DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")
+
+
+def is_digest_pinned(ref: str) -> bool:
+    """Return True if the reference ends in a complete SHA-256 digest."""
+    return _DIGEST.search(ref) is not None
+
 
 def split_container(ref: str) -> tuple[str, str, str | None]:
     """Split an image reference into name, tag, and optional digest."""

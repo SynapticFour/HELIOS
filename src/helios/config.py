@@ -11,6 +11,8 @@ from pydantic_settings import (
     TomlConfigSettingsSource,
 )
 
+from helios.core.signature import default_key_dir
+
 
 class ChecksConfig(BaseModel):
     """Configuration for compliance checks."""
@@ -76,8 +78,9 @@ class HeliosSettings(BaseSettings):
         extra="ignore",
     )
 
-    signing_key: Path = Path("~/.helios/keys/helios.key")
-    trusted_keys_dir: Path = Path("~/.helios/keys")
+    # Both follow HELIOS_KEY_DIR unless they are set themselves.
+    signing_key: Path = Field(default_factory=lambda: default_key_dir() / "helios.key")
+    trusted_keys_dir: Path = Field(default_factory=default_key_dir)
     audit_db: Path = Path("~/.helios/helios.db")
     cache_dir: Path = Path("~/.helios/cache")
     log_level: str = "INFO"

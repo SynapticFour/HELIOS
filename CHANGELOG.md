@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+**Reports from 0.1.3 and older can say more than was measured.** Run the checks again where it matters. Some runs that passed will now fail.
+
+### Security
+
+- **GA4GH-REF-001 took GRCh37 for GRCh38.** The MD5 listed as GRCh38 chr22 was the one of GRCh37, so a GRCh37 BAM passed and was signed as GRCh38. The letters `grch38` in any URL were enough too, and only the first file was read. Now the `M5` of chr1/chr22 decides, in every file, for both published GRCh38 variants (NCBI and UCSC/Ensembl). `reference_genome_required` also accepts GRCh37. **A header without `M5` fails.**
+- **GA4GH-CRYPT-001 overlooked compressed files.** A plain `.vcf.gz` or `.fastq.gz` beside an encrypted BAM still gave "all outputs encrypted". DRS inputs in nested parameters are recognised.
+- **GA4GH-WES-DRS-001** took any `drs://` URI, inputs included, as an output id.
+- **SEC-CONTAINER-001** did not look into `conf/` and other folders, and accepted `@sha256:abcd`. `pinned` in the report now means the same as in the check.
+- **CLIN-VUS-001** counted ClinVar's "conflicting" entries as pathogenic and `not_provided` as classified, which lowered the VUS rate.
+- **CLIN-ACCESS-001** repeated the `record_count` of the file without checking it. It also counts Solum's `data.read` events now.
+- `info` results no longer score like a pass. A run in which nothing was measured has the status `unscored`, not `pass`.
+- The Nextflow hooks no longer sign a run that reported an error.
+
+### Fixed
+
+- `command_timeout_seconds` also stops a command that prints nothing.
+- `HELIOS_KEY_DIR` applies to signing, verification and `helios key show`, not only to `helios key generate`. The example config no longer sets the two key paths.
+- One broken `*.pub` in the trust store no longer blocks all verification. A malformed signature counts as invalid.
+- The MANE cache takes v1.10 over v1.9, and the evidence names the SHA-256 of the list that was used.
+- `GET /api/v1/runs` sends `X-Helios-Scan-Truncated: true` if a status or score filter stopped after 50,000 records.
+
+### Removed
+
+- `AuditStorage.count_records`, which nothing used.
+
 ## [0.1.3] - 2026-12-10
 
 - **Security: `requirements.lock`.** `brotli` 1.2.1 (GHSA-9v8h-qqgm-4m35), `certifi` 2026.11.20 (GHSA-6q48-6c7w-9gw2), `pillow` 13.0.0 (the 12.3.0 image-decoder advisories). WeasyPrint 70 already allows Pillow >= 9.1.0. The GHCR image installs the wheel and resolves these from PyPI at build time.

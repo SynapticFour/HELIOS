@@ -1,6 +1,6 @@
 # HELIOS Documentation
 
-**Status: Early use.** Registry: HELIOS-MATURITY-001. The claim's plain text still says early access. HELIOS writes a signed check trail for a pipeline export that is already a file on disk. It does not run that pipeline. **`helios-audit` 0.1.3** is the PyPI version and the version in `pyproject.toml` — `pip install helios-audit==0.1.3` (git tag `v0.1.3`; see [quickstart](quickstart.md) and [RELEASING.md](../RELEASING.md)). This default branch is four commits after that tag. HELIOS does not orchestrate Ferrum or Solum. Evaluator snapshot: [FOR-EVALUATORS.md](FOR-EVALUATORS.md).
+**Status: Early use.** Registry: HELIOS-MATURITY-001. The claim's plain text still says early access. HELIOS writes a signed check trail for a pipeline export that is already a file on disk. It does not run that pipeline. **`helios-audit` 0.1.3** is the PyPI version and the version in `pyproject.toml` — `pip install helios-audit==0.1.3` (git tag `v0.1.3`; see [quickstart](quickstart.md) and [RELEASING.md](../RELEASING.md)). This default branch is ahead of that tag. HELIOS does not orchestrate Ferrum or Solum. Evaluator snapshot: [FOR-EVALUATORS.md](FOR-EVALUATORS.md).
 
 - Start with the [quickstart](quickstart.md)
 - **Operator reference** (config, env, CLI, exit codes, trust store): [operator.md](operator.md)

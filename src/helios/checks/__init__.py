@@ -130,13 +130,13 @@ class CheckRegistry:
     def compute_score(self, results: list[CheckResult]) -> ComplianceScore:
         """Compute weighted compliance score and letter grade.
 
-        ``skip`` results are excluded from the denominator. If nothing was
-        scored, grade is N/A — never a perfect 100.
+        ``skip`` and ``info`` results prove nothing and are not scored. If
+        nothing was scored, grade is N/A — never a perfect 100.
         """
         weights = {"info": 1, "warning": 2, "error": 3}
-        status_points = {"pass": 1.0, "info": 1.0, "warn": 0.5, "fail": 0.0}
-        scored = [result for result in results if result.status != "skip"]
-        passed = sum(1 for result in scored if result.status in {"pass", "info"})
+        status_points = {"pass": 1.0, "warn": 0.5, "fail": 0.0}
+        scored = [result for result in results if result.status in status_points]
+        passed = sum(1 for result in scored if result.status == "pass")
         warned = sum(1 for result in scored if result.status == "warn")
         failed = sum(1 for result in scored if result.status == "fail")
 
@@ -147,7 +147,7 @@ class CheckRegistry:
             severity = check_cls.severity if check_cls else "warning"
             weight = weights[severity]
             denominator += weight
-            numerator += weight * status_points.get(result.status, 0.0)
+            numerator += weight * status_points[result.status]
         if denominator == 0:
             return ComplianceScore(
                 score=None,
@@ -195,6 +195,16 @@ class CheckRegistry:
         return "F"
 
 
+def overall_status(results: list[CheckResult]) -> Literal["fail", "warn", "pass", "unscored"]:
+    """Return the worst scored status, or ``unscored`` if nothing was measured."""
+    statuses = {result.status for result in results}
+    if "fail" in statuses:
+        return "fail"
+    if "warn" in statuses:
+        return "warn"
+    return "pass" if "pass" in statuses else "unscored"
+
+
 @functools.lru_cache(maxsize=1)
 def get_check_registry() -> CheckRegistry:
     """Return a process-wide registry so scoring does not rediscover plugins."""
@@ -206,4 +216,5 @@ __all__ = [
     "CheckRegistry",
     "ComplianceScore",
     "get_check_registry",
+    "overall_status",
 ]

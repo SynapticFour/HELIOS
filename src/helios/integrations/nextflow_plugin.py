@@ -49,7 +49,7 @@ def _drop_session(session: Any) -> None:
 
 def onFlowCreate(session: Any) -> None:
     """Record run start and capture Nextflow session parameters."""
-    state = _state_for(session)
+    state = _SESSIONS[_session_key(session)] = _PluginState()
     state.start_time = datetime.now(UTC)
     params = getattr(session, "params", {}) or {}
     if isinstance(params, dict):
@@ -59,9 +59,13 @@ def onFlowCreate(session: Any) -> None:
 
 
 def onFlowComplete(session: Any) -> None:
-    """Generate audit record after successful Nextflow execution."""
+    """Generate audit record after successful Nextflow execution.
+
+    Nextflow also calls this after an error. A failed run is not signed.
+    """
     try:
-        _generate_audit(session=session)
+        if not _state_for(session).failed:
+            _generate_audit(session=session)
     finally:
         _drop_session(session)
 
@@ -71,7 +75,6 @@ def onFlowError(session: Any, error: Exception) -> None:
     state = _state_for(session)
     state.failed = True
     state.error_message = str(error)
-    _drop_session(session)
 
 
 def _generate_audit(session: Any) -> None:

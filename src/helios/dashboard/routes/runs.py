@@ -5,9 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile
 
-from helios.checks import get_check_registry
+from helios.checks import get_check_registry, overall_status
 from helios.config import HeliosSettings
 from helios.core.audit_record import AuditRecord
 from helios.core.storage import AuditStorage
@@ -19,6 +19,8 @@ router = APIRouter(prefix="/api/v1/runs", tags=["runs"])
 STORAGE_DEP = Depends(get_storage)
 SETTINGS_DEP = Depends(get_settings)
 IMPORT_FILE = File(...)
+# Status and score live inside the record, so filtering has to read every row.
+MAX_SCAN = 50_000
 
 
 def _item_for_record(record: AuditRecord) -> RunListItem:
@@ -30,13 +32,14 @@ def _item_for_record(record: AuditRecord) -> RunListItem:
         executor=record.executor,
         start_time=record.start_time.isoformat(),
         score=computed.score,
-        status=_status_for_record(record),
+        status=overall_status(record.checks),
     )
 
 
 @router.get("")
 def list_runs(
     request: Request,
+    response: Response,
     limit: int = Query(20, ge=1, le=500),
     offset: int = Query(0, ge=0),
     pipeline: str | None = Query(None),
@@ -45,7 +48,11 @@ def list_runs(
     end_date: str | None = Query(None),
     min_score: int | None = Query(None, ge=0, le=100),
 ) -> list[RunListItem]:
-    """List runs with pagination and optional filters."""
+    """List runs with pagination and optional filters.
+
+    Status and score filters read at most 50,000 records. If that cuts the
+    search short, the response carries ``X-Helios-Scan-Truncated: true``.
+    """
     storage = get_storage(request)
     start = datetime.fromisoformat(start_date) if start_date else None
     end = datetime.fromisoformat(end_date) if end_date else None
@@ -63,8 +70,7 @@ def list_runs(
     scanned = 0
     page_size = 200
     page_offset = 0
-    max_scan = 50_000
-    while scanned < max_scan:
+    while scanned < MAX_SCAN:
         batch = storage.list_records(
             limit=page_size,
             offset=page_offset,
@@ -85,6 +91,8 @@ def list_runs(
             matched.append(item)
         if len(matched) >= offset + limit:
             break
+    else:
+        response.headers["X-Helios-Scan-Truncated"] = "true"
     return matched[offset : offset + limit]
 
 
@@ -160,11 +168,3 @@ def delete_run(
     if not deleted:
         raise HTTPException(status_code=404, detail="Run not found")
     return DeleteResponse(deleted=True)
-
-
-def _status_for_record(record: AuditRecord) -> str:
-    if any(check.status == "fail" for check in record.checks):
-        return "fail"
-    if any(check.status == "warn" for check in record.checks):
-        return "warn"
-    return "pass"

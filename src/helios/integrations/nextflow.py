@@ -10,7 +10,11 @@ from pathlib import Path
 
 from helios.core.audit_record import ContainerRecord
 from helios.core.run_context import RunContext
-from helios.integrations.containers import format_container_ref, split_container
+from helios.integrations.containers import (
+    format_container_ref,
+    is_digest_pinned,
+    split_container,
+)
 
 TRACE_COLUMNS = [
     "task_id",
@@ -169,7 +173,7 @@ class NextflowRunParser:
                 name=name,
                 tag=tag,
                 digest=digest,
-                pinned=bool(digest) and tag not in {"", "latest"},
+                pinned=is_digest_pinned(container),
             )
         return list(records.values())
 
@@ -277,7 +281,7 @@ def extract_containers(rows: list[dict[str, str]]) -> list[ContainerRecord]:
             name=name,
             tag=tag,
             digest=digest,
-            pinned=bool(digest) and tag not in {"latest", ""},
+            pinned=is_digest_pinned(container),
         )
     return list(records.values())
 

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import logging
 import os
+import queue
 import subprocess
+import threading
 import time
 import webbrowser
 from collections import deque
@@ -23,11 +25,12 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
-from helios.checks import CheckRegistry, get_check_registry
+from helios.checks import CheckRegistry, get_check_registry, overall_status
 from helios.config import HeliosSettings, load_config
 from helios.core.audit_record import AuditRecord
 from helios.core.persist import SigningRequiredError, hash_files, persist_record
 from helios.core.run_context import RunContext
+from helios.core.signature import default_key_dir
 from helios.core.signer import generate_keypair, public_key_fingerprint
 from helios.core.storage import AuditStorage
 from helios.dashboard.app import create_app
@@ -351,11 +354,7 @@ def status(limit: int = 10) -> None:
     table.add_column("Start")
     table.add_column("Compliance")
     for record in records:
-        status_value = "pass"
-        if any(check.status == "fail" for check in record.checks):
-            status_value = "fail"
-        elif any(check.status == "warn" for check in record.checks):
-            status_value = "warn"
+        status_value = overall_status(record.checks)
         score = registry.compute_score(record.checks).score
         score_label = "n/a" if score is None else str(score)
         score_color = (
@@ -436,7 +435,7 @@ def key_show() -> None:
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-    public_path = Path("~/.helios/keys/helios.pub").expanduser()
+    public_path = default_key_dir() / "helios.pub"
     if not public_path.exists():
         raise typer.BadParameter("Public key not found, run 'helios key generate' first.")
     public_key = serialization.load_pem_public_key(public_path.read_bytes())
@@ -548,16 +547,22 @@ def _run_streaming_command(command: list[str], work_dir: Path, timeout: int = 86
         text=True,
         bufsize=1,
     )
-    lines: deque[str] = deque(maxlen=20)
-    deadline = time.monotonic() + timeout
-    with Live(console=console, refresh_per_second=8) as live:
+    # A thread reads the output, so that a silent command cannot hide the deadline.
+    output: queue.SimpleQueue[str | None] = queue.SimpleQueue()
+
+    def _read_output() -> None:
         if process.stdout is not None:
             for line in process.stdout:
-                if time.monotonic() > deadline:
-                    process.kill()
-                    process.wait()
-                    return 124
-                lines.append(line.rstrip("\n"))
+                output.put(line.rstrip("\n"))
+        output.put(None)
+
+    threading.Thread(target=_read_output, daemon=True).start()
+    lines: deque[str] = deque(maxlen=20)
+    deadline = time.monotonic() + timeout
+    try:
+        with Live(console=console, refresh_per_second=8) as live:
+            while (line := output.get(timeout=max(deadline - time.monotonic(), 0))) is not None:
+                lines.append(line)
                 live.update(
                     Panel(
                         Text("\n".join(lines), style="cyan"),
@@ -565,14 +570,8 @@ def _run_streaming_command(command: list[str], work_dir: Path, timeout: int = 86
                         border_style="cyan",
                     )
                 )
-    remaining = deadline - time.monotonic()
-    if remaining <= 0:
-        process.kill()
-        process.wait()
-        return 124
-    try:
-        return process.wait(timeout=remaining)
-    except subprocess.TimeoutExpired:
+        return process.wait(timeout=max(deadline - time.monotonic(), 0))
+    except (queue.Empty, subprocess.TimeoutExpired):
         process.kill()
         process.wait()
         return 124

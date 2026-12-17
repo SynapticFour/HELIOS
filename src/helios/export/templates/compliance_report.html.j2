@@ -36,7 +36,7 @@
 
   <section class="summary-box">
     <h2>Executive Summary</h2>
-    <div class="grade grade-{{ score.grade }}">Score {{ score.score }} / 100 ({{ score.grade }})</div>
+    <div class="grade grade-{{ score.grade }}">{% if score.scored %}Score {{ score.score }} / 100 ({{ score.grade }}){% else %}Not scored (no check produced a result){% endif %}</div>
     <div class="muted">Passed: {{ score.passed }} | Warned: {{ score.warned }} | Failed: {{ score.failed }}</div>
   </section>
 
@@ -44,8 +44,8 @@
   <table>
     <thead><tr><th>Standard Family</th><th>Required</th><th>Checked</th><th>Status</th></tr></thead>
     <tbody>
-      <tr><td>ISO 15189:2022</td><td>Yes</td><td>Yes</td><td>{{ "Evidence mapped (not accreditation)" if score.failed == 0 else "Partial mapping" }}</td></tr>
-      <tr><td>GA4GH standards</td><td>Yes</td><td>Yes</td><td>{{ "Evidence mapped (not certification)" if score.failed == 0 else "Partial mapping" }}</td></tr>
+      <tr><td>ISO 15189:2022</td><td>Yes</td><td>Yes</td><td>{{ "Evidence mapped (not accreditation)" if score.scored and score.failed == 0 else "Partial mapping" }}</td></tr>
+      <tr><td>GA4GH standards</td><td>Yes</td><td>Yes</td><td>{{ "Evidence mapped (not certification)" if score.scored and score.failed == 0 else "Partial mapping" }}</td></tr>
       <tr><td>EU AI Act</td><td>Contextual</td><td>Yes</td><td>Provenance stub (not Art. 10/11 certification)</td></tr>
     </tbody>
   </table>

@@ -47,7 +47,8 @@ Report lands under `--output-dir` when set, otherwise `export.output_dir` (defau
 
 - Validates `format == solum-audit-helios-chain-v1`
 - Verifies `seq` / `prev_hash` / `hash` (SHA-256 over `seq BE || prev_hash || compact event JSON`)
-- Counts clinical-plane events (`consent.*`, `authorization.*`, `data.encrypt` / `data.decrypt`, `access.*`)
+- Fails if `record_count` is not the number of records
+- Counts clinical-plane events (`consent.*`, `authorization.*`, `data.*`, `access.*`)
 - Does **not** certify EHDS/GDPR compliance
 
 ---
