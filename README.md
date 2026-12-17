@@ -18,14 +18,14 @@ Conformance of a running HTTP API stays in [Helix](https://github.com/SynapticFo
 
 - It reads export JSON from disk and writes a signed check trail. It does not call other product APIs and it does not orchestrate them. Registry: TOOL-HELIOS-USE-001.
 - `make prove` signs a fixture chain and rejects a tampered chain. No Nextflow and no network. Registry: TOOL-HELIOS-STATUS-001.
-- The package name is `helios-audit`. `pyproject.toml` and PyPI are `0.1.3`. Git tag `v0.1.3` peels to `0a62f949a946aaae39f594f4644a24fe00b51963`. The default branch is ahead of that tag; `CHANGELOG.md` lists the difference under "Unreleased".
+- The package name is `helios-audit`. `pyproject.toml` and PyPI are `0.1.4`. Later changes on the default branch are in `CHANGELOG.md` under "Unreleased".
 
 ## Limits
 
 - Early use is not general availability and not a certificate. Registry: HELIOS-MATURITY-001.
 - The file it reads is an export already on disk. Registry: TOOL-HELIOS-USE-001.
 - `make prove` is not a certification. The workflow that runs the tests does not start on every push. It starts when someone asks. Registry: TOOL-HELIOS-STATUS-001.
-- `pip install helios-audit==0.1.3` matches tag `v0.1.3`, not the default branch.
+- `pip install helios-audit==0.1.4` matches tag `v0.1.4`, not the default branch.
 - It does not check that a GA4GH HTTP service conforms. That is Helix and HelixTest.
 - The dashboard (`make up`) is optional and needs `HELIOS_DASHBOARD_API_KEY`.
 
