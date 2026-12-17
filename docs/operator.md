@@ -31,7 +31,7 @@ Verification **never** trusts the PEM embedded in a report. It loads `*.pub` fro
 | Variable | Purpose |
 |---|---|
 | `HELIOS_KEY_PASSPHRASE` | Encrypts/decrypts the Ed25519 private key |
-| `HELIOS_KEY_DIR` | Directory for key generate + default trust store (`*.pub`) |
+| `HELIOS_KEY_DIR` | Directory for `helios key`, and default for `signing_key` and `trusted_keys_dir`. Values set in `helios.toml` win |
 | `HELIOS_DASHBOARD_API_KEY` | Required for `helios serve` / `make up` |
 | `HELIOS_DASHBOARD__API_KEY` | Nested alias (prefer the name above) |
 | `HELIOS_*` | Any setting in `helios.toml` (nested with `__`, e.g. `HELIOS_CHECKS__CONTAINER_DIGEST_REQUIRED=false`) |
@@ -60,17 +60,17 @@ Verification **never** trusts the PEM embedded in a report. It loads `*.pub` fro
 
 ## Checks (fail-closed)
 
-If a check cannot prove the named property, it **fails or skips**. Skip is excluded from the score. Nothing scored → grade `N/A`, score `null`, never 100.
+If a check cannot prove the named property, it **fails or skips**. Skip and info are excluded from the score. Nothing scored → grade `N/A`, score `null`, never 100.
 
 | ID | Passes only when |
 |---|---|
-| `SEC-CONTAINER-001` | At least one container ref, all digest-pinned (default) |
+| `SEC-CONTAINER-001` | At least one container ref, all with a full `@sha256:` digest (default). Reads `*.nf`, `*.smk`, `*.config` and `Snakefile` at any depth, except `work/` and hidden folders |
 | `GA4GH-CRYPT-001` | Genomic outputs start with Crypt4GH magic bytes (suffix ignored) |
-| `CLIN-VUS-001` | Classified variants exist; rate below thresholds. No data → skip |
-| `GA4GH-REF-001` | BAM/CRAM `@SQ` UR/M5 matches known GRCh38 MD5s. No artifact → fail |
+| `CLIN-VUS-001` | Rate among variants with one of the five ACMG classes. Conflicting and `not_provided` entries are reported as `excluded`, not counted. No data → skip |
+| `GA4GH-REF-001` | In every BAM/CRAM, the `M5` of chr1/chr22 is a known sequence of the required assembly (`GRCh38` or `GRCh37`). File names and URLs do not count. No `M5` or no artifact → fail |
 | `GA4GH-MANE-001` | VCF transcript IDs vs cached NCBI MANE list |
 | `CLIN-ACCESS-001` | Solum `solum-audit-helios-chain-v1` hash chain verifies **and** ≥1 clinical-plane event |
-| `GA4GH-WES-DRS-001` | Ferrum WES outputs are DRS ids (`ferrum_wes_outputs` / `wes_output_drs_ids`). No WES context → skip. Local files alone fail when WES is claimed |
+| `GA4GH-WES-DRS-001` | Ferrum WES outputs are DRS ids, named in `ferrum_wes_outputs`, `wes_output_drs_ids`, `output_drs_uris` or `wes_outputs`. A `drs://` URI elsewhere counts as an input. No WES context → skip. Local files alone fail when WES is claimed |
 
 `helios run` and `helios validate` exit **1** if any enabled check fails. Failed wrapped Nextflow/Snakemake commands are **not** signed.
 

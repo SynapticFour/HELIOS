@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
 from helios.checks.base import BaseCheck
 from helios.core.audit_record import CheckResult
 from helios.core.run_context import RunContext
+from helios.integrations.containers import is_digest_pinned
 
 # Matches container = '...', container: '...', and native Nextflow container '...'.
 CONTAINER_REGEX = re.compile(
@@ -29,7 +31,7 @@ class ContainerPinningCheck(BaseCheck):
         """Scan workflow definitions for unsafe container references."""
         root = context.project_dir or context.work_dir
         found: list[str] = list(context.container_refs)
-        for path in self._discover_candidate_files(root):
+        for path in self._discover_candidate_files(root, context.work_dir):
             content = path.read_text(encoding="utf-8")
             found.extend(CONTAINER_REGEX.findall(content))
 
@@ -41,10 +43,13 @@ class ContainerPinningCheck(BaseCheck):
         )
 
         for ref in unique:
-            if ref.endswith(":latest") or (":" not in ref and "@sha256:" not in ref):
-                failures.append(ref)
-            elif "@sha256:" not in ref:
+            if is_digest_pinned(ref):
+                continue
+            # A tag, but not :latest and not a broken digest, is the weaker form of pinning.
+            if ":" in ref and "@" not in ref and not ref.endswith(":latest"):
                 warnings.append(ref)
+            else:
+                failures.append(ref)
 
         if digest_required:
             failures.extend(warnings)
@@ -80,21 +85,20 @@ class ContainerPinningCheck(BaseCheck):
             evidence={"containers_scanned": str(len(unique))},
         )
 
-    def _discover_candidate_files(self, root: Path) -> list[Path]:
-        """Scan pipeline source files, not Nextflow task scratch trees."""
-        if not root.exists():
-            return []
-        names = {"Snakefile", "nextflow.config"}
-        patterns = ("*.nf", "*.smk", "*.config", "modules/**/*.nf", "workflows/**/*.nf")
+    def _discover_candidate_files(self, root: Path, work_dir: Path) -> list[Path]:
+        """Find pipeline source files at any depth, without task scratch and hidden trees."""
+        scratch = {root / "work", work_dir} - {root}
         files: list[Path] = []
-        seen: set[Path] = set()
-        for path in root.iterdir() if root.is_dir() else []:
-            if path.is_file() and (path.suffix in {".nf", ".smk", ".config"} or path.name in names):
-                files.append(path)
-                seen.add(path)
-        for pattern in patterns:
-            for path in root.glob(pattern):
-                if path.is_file() and path not in seen:
-                    files.append(path)
-                    seen.add(path)
+        for folder, subfolders, names in os.walk(root):
+            here = Path(folder)
+            subfolders[:] = sorted(
+                name
+                for name in subfolders
+                if not name.startswith(".") and here / name not in scratch
+            )
+            files.extend(
+                here / name
+                for name in sorted(names)
+                if name == "Snakefile" or Path(name).suffix in {".nf", ".smk", ".config"}
+            )
         return files

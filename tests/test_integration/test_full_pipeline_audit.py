@@ -13,6 +13,8 @@ from helios.cli import app
 from helios.core.signer import generate_keypair, verify_record
 from helios.core.storage import AuditStorage
 
+DIGEST = "sha256:" + "0123456789abcdef" * 4
+
 
 def test_full_pipeline_audit(tmp_path: Path, monkeypatch) -> None:
     work_dir = tmp_path / "work"
@@ -35,14 +37,14 @@ def test_full_pipeline_audit(tmp_path: Path, monkeypatch) -> None:
     (work_dir / "trace.txt").write_text(
         (
             "task_id\thash\tnative_id\tname\tstatus\texit\tsubmit\tduration\trealtime\t%cpu\tpeak_rss\tpeak_vmem\trchar\twchar\tworkdir\tscript\tcontainer\n"
-            "1\tab/12\t1001\tALIGN\tCOMPLETED\t0\t2026-01-01T10:00:00Z\t40s\t41s\t90\t1G\t1.5G\t1\t1\t/work\t.run\tdocker.io/tool:1.0@sha256:abc\n"
+            f"1\tab/12\t1001\tALIGN\tCOMPLETED\t0\t2026-01-01T10:00:00Z\t40s\t41s\t90\t1G\t1.5G\t1\t1\t/work\t.run\tdocker.io/tool:1.0@{DIGEST}\n"
         ),
         encoding="utf-8",
     )
     (work_dir / "nextflow.config").write_text(
         (
             "manifest { name = 'synthetic' ; version = '0.0.1' ; author = 'test' }\n"
-            "process { container = 'docker.io/tool:1.0@sha256:abc' }\n"
+            f"process {{ container = 'docker.io/tool:1.0@{DIGEST}' }}\n"
         ),
         encoding="utf-8",
     )

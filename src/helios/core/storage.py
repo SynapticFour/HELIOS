@@ -158,24 +158,6 @@ class AuditStorage:
             rows = session.exec(statement).all()
             return [AuditRecord.model_validate_json(row.record_json) for row in rows]
 
-    def count_records(
-        self,
-        pipeline_filter: str | None = None,
-        start_time: datetime | None = None,
-        end_time: datetime | None = None,
-    ) -> int:
-        """Count records matching optional pipeline/time filters."""
-        with Session(self.engine) as session:
-            start_col = cast(Any, AuditRecordRow.start_time)
-            statement = select(AuditRecordRow)
-            if pipeline_filter:
-                statement = statement.where(AuditRecordRow.pipeline_name == pipeline_filter)
-            if start_time is not None:
-                statement = statement.where(start_col >= start_time)
-            if end_time is not None:
-                statement = statement.where(start_col <= end_time)
-            return len(list(session.exec(statement).all()))
-
     def delete_record(self, run_id: UUID) -> bool:
         """Delete an audit record by run identifier (operator maintenance)."""
         with Session(self.engine) as session:

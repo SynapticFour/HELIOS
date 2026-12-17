@@ -1,7 +1,7 @@
 [helios]
-signing_key = "~/.helios/keys/helios.key"
+# signing_key = "~/.helios/keys/helios.key"
 # Public keys (*.pub) used to verify signatures. Embedded PEMs in reports are not trusted.
-trusted_keys_dir = "~/.helios/keys"
+# trusted_keys_dir = "~/.helios/keys"
 audit_db = "~/.helios/helios.db"
 cache_dir = "~/.helios/cache"
 log_level = "INFO"

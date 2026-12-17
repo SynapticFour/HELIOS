@@ -8,7 +8,8 @@ from helios.checks.base import BaseCheck
 from helios.core.audit_record import CheckResult
 from helios.core.run_context import RunContext
 
-_DRS_META_KEYS = (
+# Only these keys name outputs. A drs:// URI anywhere else may be an input.
+DRS_OUTPUT_KEYS = (
     "ferrum_wes_outputs",
     "wes_output_drs_ids",
     "output_drs_uris",
@@ -58,16 +59,11 @@ class FerrumWesDrsOutputCheck(BaseCheck):
 
     def run(self, context: RunContext) -> CheckResult:
         refs: list[str] = []
-        for key in _DRS_META_KEYS:
+        for key in DRS_OUTPUT_KEYS:
             if key in context.metadata:
                 _collect(context.metadata[key], refs)
             if key in context.parameters:
                 _collect(context.parameters[key], refs)
-        for value in context.parameters.values():
-            _collect(value, refs)
-        for value in context.metadata.values():
-            if _is_drs_ref(value):
-                refs.append(value)
 
         wes_claimed = any(
             key in context.metadata or key in context.parameters for key in _WES_CONTEXT_KEYS

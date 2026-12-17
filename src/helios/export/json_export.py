@@ -59,9 +59,7 @@ def _build_ai_act_art11_fragment(record: AuditRecord) -> dict[str, object]:
                 record.reference_genome.assembly if record.reference_genome else "unknown"
             ),
             "validation_metrics": {
-                "checks_passed": sum(
-                    1 for check in record.checks if check.status in {"pass", "info"}
-                ),
+                "checks_passed": sum(1 for check in record.checks if check.status == "pass"),
                 "checks_failed": sum(1 for check in record.checks if check.status == "fail"),
             },
         },

@@ -14,6 +14,7 @@ from helios.checks.base import BaseCheck
 from helios.checks.vcf_io import iter_info_fields, vcf_artifacts
 from helios.config import HeliosSettings
 from helios.core.audit_record import CheckResult
+from helios.core.hasher import sha256_file
 from helios.core.run_context import RunContext
 
 MANE_BASE_URL = "https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/current/"
@@ -59,10 +60,10 @@ class MANETranscriptCheck(BaseCheck):
                 evidence={},
             )
 
-        mane_ids, mane_version = self._load_mane_summary()
+        mane_ids, mane_version, mane_sha256 = self._load_mane_summary()
         total_variants = 0
         mane_annotated = 0
-        non_mane_seen: list[str] = []
+        non_mane_seen: set[str] = set()
         for vcf in vcfs:
             for info in iter_info_fields(vcf):
                 transcripts = self._extract_transcript_ids(info)
@@ -72,7 +73,7 @@ class MANETranscriptCheck(BaseCheck):
                 if any(tx in mane_ids for tx in transcripts):
                     mane_annotated += 1
                 else:
-                    non_mane_seen.extend(transcripts[:2])
+                    non_mane_seen.update(transcripts[:2])
 
         if total_variants == 0:
             return CheckResult(
@@ -84,14 +85,16 @@ class MANETranscriptCheck(BaseCheck):
                     "mane_annotated": 0,
                     "non_mane_transcripts": [],
                     "mane_version": mane_version,
+                    "mane_sha256": mane_sha256,
                 },
             )
         ratio = mane_annotated / total_variants
         evidence = {
             "total_variants": total_variants,
             "mane_annotated": mane_annotated,
-            "non_mane_transcripts": sorted(set(non_mane_seen))[:10],
+            "non_mane_transcripts": sorted(non_mane_seen)[:10],
             "mane_version": mane_version,
+            "mane_sha256": mane_sha256,
             "pass_threshold": self.pass_threshold,
             "warn_threshold": self.warn_threshold,
         }
@@ -129,17 +132,24 @@ class MANETranscriptCheck(BaseCheck):
                     transcript_ids.append(field.split(".")[0])
         return transcript_ids
 
-    def _load_mane_summary(self) -> tuple[set[str], str]:
+    def _load_mane_summary(self) -> tuple[set[str], str, str]:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         cached = self._latest_cached_file()
-        if cached and self._is_cache_fresh(cached):
-            return self._parse_mane_file(cached), self._version_from_name(cached.name)
-        downloaded = self._download_mane_summary()
-        return self._parse_mane_file(downloaded), self._version_from_name(downloaded.name)
+        if cached is None or not self._is_cache_fresh(cached):
+            cached = self._download_mane_summary()
+        return (
+            self._parse_mane_file(cached),
+            self._version_from_name(cached.name),
+            sha256_file(cached),
+        )
 
     def _latest_cached_file(self) -> Path | None:
-        candidates = sorted(self.cache_dir.glob("MANE.GRCh38.v*.summary.txt.gz"))
-        return candidates[-1] if candidates else None
+        """Return the cached file with the highest version (v1.10 is newer than v1.9)."""
+        return max(
+            self.cache_dir.glob("MANE.GRCh38.v*.summary.txt.gz"),
+            key=lambda path: [int(part) for part in re.findall(r"\d+", path.name)],
+            default=None,
+        )
 
     def _is_cache_fresh(self, path: Path) -> bool:
         modified = datetime.fromtimestamp(path.stat().st_mtime, tz=UTC)
@@ -148,19 +158,21 @@ class MANETranscriptCheck(BaseCheck):
     def _download_mane_summary(self) -> Path:
         """Download current MANE GRCh38 summary file matching v*.summary.txt.gz."""
         with httpx.Client(timeout=30.0) as client:
-            listing = client.get(MANE_BASE_URL).text
-            match = MANE_PATTERN.search(listing)
+            listing = client.get(MANE_BASE_URL).raise_for_status()
+            match = MANE_PATTERN.search(listing.text)
             if match is None:
                 raise RuntimeError(
                     "Unable to locate MANE summary file from NCBI listing "
                     f"using pattern {MANE_GLOB_REFERENCE}."
                 )
             filename = match.group(0)
-            content = client.get(f"{MANE_BASE_URL}{filename}").content
+            content = client.get(f"{MANE_BASE_URL}{filename}").raise_for_status().content
+            # Only a missing MD5 file is acceptable. The SHA-256 goes into the evidence.
             sidecar = client.get(f"{MANE_BASE_URL}{filename}.md5")
+            if sidecar.status_code != 404:
+                sidecar.raise_for_status()
         if not content.startswith(b"\x1f\x8b"):
             raise RuntimeError(f"MANE download {filename} is not gzip-compressed.")
-        digest = hashlib.sha256(content).hexdigest()
         if sidecar.status_code == 200:
             listed = sidecar.text.split()[0].strip().lower()
             md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
@@ -171,7 +183,6 @@ class MANETranscriptCheck(BaseCheck):
                 )
         path = self.cache_dir / filename
         path.write_bytes(content)
-        (path.with_suffix(path.suffix + ".sha256")).write_text(digest + "\n", encoding="utf-8")
         return path
 
     def _parse_mane_file(self, path: Path) -> set[str]:
@@ -188,5 +199,5 @@ class MANETranscriptCheck(BaseCheck):
         return transcripts
 
     def _version_from_name(self, filename: str) -> str:
-        match = re.search(r"(v[0-9.]+)", filename)
-        return match.group(1) if match else "unknown"
+        match = re.search(r"v[0-9]+(?:\.[0-9]+)*", filename)
+        return match.group(0) if match else "unknown"

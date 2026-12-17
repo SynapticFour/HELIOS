@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 
 from helios.checks.base import BaseCheck
 from helios.checks.vcf_io import iter_info_fields, vcf_artifacts
 from helios.core.audit_record import CheckResult
 from helios.core.run_context import RunContext
+
+_PATHOGENIC = {"pathogenic", "likely_pathogenic"}
+_BENIGN = {"benign", "likely_benign"}
+# ClinVar entries without one of the five ACMG classes (conflicting, not_provided,
+# drug_response, ...). They are reported, but do not count towards the rate.
+_NOT_CLASSIFIED = {"CONFLICTING", "OTHER"}
 
 
 class VUSRateCheck(BaseCheck):
@@ -25,10 +32,14 @@ class VUSRateCheck(BaseCheck):
         vus_count = 0
         total_classified = 0
         distribution: Counter[str] = Counter()
+        excluded: Counter[str] = Counter()
         for vcf in vcfs:
             for info in iter_info_fields(vcf):
                 label = self._classify_variant(info)
                 if label is None:
+                    continue
+                if label in _NOT_CLASSIFIED:
+                    excluded[label] += 1
                     continue
                 distribution[label] += 1
                 total_classified += 1
@@ -44,6 +55,7 @@ class VUSRateCheck(BaseCheck):
                     "vus_count": 0,
                     "vus_percentage": None,
                     "histogram": {},
+                    "excluded": dict(excluded),
                 },
             )
         rate = vus_count / total_classified
@@ -55,6 +67,7 @@ class VUSRateCheck(BaseCheck):
             "vus_count": vus_count,
             "vus_percentage": round(rate * 100, 3),
             "histogram": dict(distribution),
+            "excluded": dict(excluded),
             "warn_threshold": warn_threshold,
             "fail_threshold": fail_threshold,
         }
@@ -89,15 +102,16 @@ class VUSRateCheck(BaseCheck):
         fields = {
             item.split("=", 1)[0]: item.split("=", 1)[1] for item in info.split(";") if "=" in item
         }
-        clnsig = fields.get("CLNSIG", "").lower()
         acmg_class = fields.get("ACMG_CLASS", "").upper()
         csq = fields.get("CSQ", "").lower()
-        if "uncertain_significance" in clnsig or acmg_class in {"VUS", "3"} or "uncertain" in csq:
+        terms = {term.strip("_ ") for term in re.split(r"[|,/]", fields.get("CLNSIG", "").lower())}
+        terms.discard("")
+        if "uncertain_significance" in terms or acmg_class in {"VUS", "3"} or "uncertain" in csq:
             return "VUS"
-        if "pathogenic" in clnsig or acmg_class in {"P", "LP", "5", "4"}:
+        if any(term.startswith("conflicting_") for term in terms):
+            return "CONFLICTING"
+        if terms & _PATHOGENIC or acmg_class in {"P", "LP", "5", "4"}:
             return "PATHOGENIC"
-        if "benign" in clnsig or acmg_class in {"B", "LB", "1", "2"}:
+        if terms & _BENIGN or acmg_class in {"B", "LB", "1", "2"}:
             return "BENIGN"
-        if clnsig:
-            return "OTHER"
-        return None
+        return "OTHER" if terms else None

@@ -16,8 +16,7 @@ SOLUM_GENESIS_HASH = "0" * 64
 _CLINICAL_EVENT_PREFIXES = (
     "consent.",
     "authorization.",
-    "data.encrypt",
-    "data.decrypt",
+    "data.",
     "access.",
 )
 
@@ -86,7 +85,8 @@ class ClinicalAccessCheck(BaseCheck):
             if isinstance(et, str) and et.startswith(_CLINICAL_EVENT_PREFIXES):
                 counts[et] += 1
 
-        record_count = int(doc.get("record_count") or len(records))
+        record_count = len(records)
+        claimed_count = doc.get("record_count", record_count)
         clinical_total = sum(counts.values())
         evidence = {
             "path": str(path),
@@ -103,6 +103,16 @@ class ClinicalAccessCheck(BaseCheck):
                 check_id=self.check_id,
                 status="fail",
                 message=f"Solum hash chain failed: {chain_error}",
+                evidence=evidence,
+            )
+        if claimed_count != record_count:
+            evidence["claimed_record_count"] = claimed_count
+            return CheckResult(
+                check_id=self.check_id,
+                status="fail",
+                message=(
+                    f"Solum export claims {claimed_count} records but contains {record_count}."
+                ),
                 evidence=evidence,
             )
         if clinical_total == 0:

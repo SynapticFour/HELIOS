@@ -88,7 +88,10 @@ class AuditRecord(BaseModel):
         """Verify attached signature against the operator trust store."""
         if self.signature is None:
             return False
-        signature = base64.b64decode(self.signature.signature_b64.encode("utf-8"))
+        try:
+            signature = base64.b64decode(self.signature.signature_b64, validate=True)
+        except ValueError:
+            return False
         return verify_signature_bytes(
             fingerprint=self.signature.public_key_fingerprint,
             payload=self.canonical_json().encode("utf-8"),

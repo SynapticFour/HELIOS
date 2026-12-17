@@ -2,7 +2,7 @@
 
 HELIOS seals a copy of an access log and the reports of analysis runs. Open the signed file and check the seal. If it matches, this is the report that was signed.
 
-It writes a signed check trail for a pipeline whose export is already a file on disk. It does not call other programs to run that pipeline.
+It writes a signed check trail for a pipeline whose export is already a file on disk. `helios run -- <command>` and `helios snakemake-wrap` can start the pipeline command you pass them and write the trail when it ends. They do not schedule or manage it.
 
 For someone who already has that export and wants the signature and the tamper check.
 
@@ -18,14 +18,14 @@ Conformance of a running HTTP API stays in [Helix](https://github.com/SynapticFo
 
 - It reads export JSON from disk and writes a signed check trail. It does not call other product APIs and it does not orchestrate them. Registry: TOOL-HELIOS-USE-001.
 - `make prove` signs a fixture chain and rejects a tampered chain. No Nextflow and no network. Registry: TOOL-HELIOS-STATUS-001.
-- The package name is `helios-audit`. `pyproject.toml` and PyPI are `0.1.3`. Git tag `v0.1.3` peels to `0a62f949a946aaae39f594f4644a24fe00b51963`. This default branch is four commits after that tag, at `61020c2752665d0968dcbc2d6965f8f9b2f8d151`.
+- The package name is `helios-audit`. `pyproject.toml` and PyPI are `0.1.3`. Git tag `v0.1.3` peels to `0a62f949a946aaae39f594f4644a24fe00b51963`. The default branch is ahead of that tag; `CHANGELOG.md` lists the difference under "Unreleased".
 
 ## Limits
 
 - Early use is not general availability and not a certificate. Registry: HELIOS-MATURITY-001.
 - The file it reads is an export already on disk. Registry: TOOL-HELIOS-USE-001.
 - `make prove` is not a certification. The workflow that runs the tests does not start on every push. It starts when someone asks. Registry: TOOL-HELIOS-STATUS-001.
-- `pip install helios-audit==0.1.3` matches tag `v0.1.3`, not this commit. This default branch is four commits after that tag.
+- `pip install helios-audit==0.1.3` matches tag `v0.1.3`, not the default branch.
 - It does not check that a GA4GH HTTP service conforms. That is Helix and HelixTest.
 - The dashboard (`make up`) is optional and needs `HELIOS_DASHBOARD_API_KEY`.
 

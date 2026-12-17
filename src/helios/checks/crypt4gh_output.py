@@ -5,11 +5,19 @@ from __future__ import annotations
 from pathlib import Path
 
 from helios.checks.base import BaseCheck
+from helios.checks.ferrum_wes_outputs import DRS_OUTPUT_KEYS
 from helios.core.audit_record import CheckResult
 from helios.core.run_context import RunContext
 
 CRYPT4GH_MAGIC = bytes.fromhex("637279707434676801000000")
-GENOMIC_SUFFIXES = {".bam", ".cram", ".vcf", ".fastq", ".fq"}
+_TEXT_SUFFIXES = (".sam", ".vcf", ".fastq", ".fq")
+GENOMIC_SUFFIXES = (
+    ".bam",
+    ".cram",
+    ".bcf",
+    *_TEXT_SUFFIXES,
+    *(f"{suffix}{packed}" for suffix in _TEXT_SUFFIXES for packed in (".gz", ".bgz")),
+)
 
 
 class Crypt4GHOutputCheck(BaseCheck):
@@ -65,14 +73,9 @@ class Crypt4GHOutputCheck(BaseCheck):
         )
 
     def _has_drs_input(self, context: RunContext) -> bool:
-        for value in context.parameters.values():
-            if isinstance(value, str) and value.startswith("drs://"):
-                return True
-            if isinstance(value, list) and any(
-                isinstance(item, str) and item.startswith("drs://") for item in value
-            ):
-                return True
-        return any(item.startswith("drs://") for item in context.metadata.values())
+        """Look for drs:// at any depth, except under the keys that name outputs."""
+        values = [*context.parameters.items(), *context.metadata.items()]
+        return any(_mentions_drs(value) for key, value in values if key not in DRS_OUTPUT_KEYS)
 
     def _is_genomic_output(self, path: Path) -> bool:
         text = str(path).lower()
@@ -86,3 +89,13 @@ class Crypt4GHOutputCheck(BaseCheck):
         with path.open("rb") as handle:
             header = handle.read(12)
         return header == CRYPT4GH_MAGIC
+
+
+def _mentions_drs(value: object) -> bool:
+    if isinstance(value, str):
+        return value.strip().startswith("drs://")
+    if isinstance(value, dict):
+        return any(_mentions_drs(item) for item in value.values())
+    if isinstance(value, list | tuple):
+        return any(_mentions_drs(item) for item in value)
+    return False

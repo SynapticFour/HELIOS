@@ -1,0 +1,395 @@
+{
+ "format": "solum-audit-helios-chain-v1",
+ "generator": "solum-audit",
+ "record_count": 23,
+ "records": [
+  {
+   "seq": 1,
+   "event": {
+    "event_type": "identity.authenticated",
+    "timestamp": "2026-12-17T09:45:14.150273015Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "issuer": "https://idp.h"
+    }
+   },
+   "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+   "hash": "41b1b058d6f58cbfbe6e5f20ada2c0b603104f067d11f0ccbbc500d667348a0a"
+  },
+  {
+   "seq": 2,
+   "event": {
+    "event_type": "access.granted",
+    "timestamp": "2026-12-17T09:45:14.151198265Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "attempted_operation": "grant_consent",
+     "capability": "solum:consent:grant",
+     "purpose": "care_provision",
+     "subject_id": "patient-ä"
+    }
+   },
+   "prev_hash": "41b1b058d6f58cbfbe6e5f20ada2c0b603104f067d11f0ccbbc500d667348a0a",
+   "hash": "f2948725da762bc4159b0fb82ef0323719464bb7416b2cb66bc6f8554b5ff761"
+  },
+  {
+   "seq": 3,
+   "event": {
+    "event_type": "consent.granted",
+    "timestamp": "2026-12-17T09:45:14.152644650Z",
+    "actor": "standalone:dr-a",
+    "data_category": "laboratory_results",
+    "outcome": "success",
+    "details": {
+     "consent_id": "9d421cbb-7e2a-4e0d-9a3e-e29ff79faf13",
+     "purpose": "care_provision",
+     "subject_id": "patient-ä"
+    }
+   },
+   "prev_hash": "f2948725da762bc4159b0fb82ef0323719464bb7416b2cb66bc6f8554b5ff761",
+   "hash": "ab498e7ac218c513bfc755dbc185f092c3ef50d7f7843f799fa4e6330bb8e97f"
+  },
+  {
+   "seq": 4,
+   "event": {
+    "event_type": "identity.authenticated",
+    "timestamp": "2026-12-17T09:45:14.156559909Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "issuer": "https://idp.h"
+    }
+   },
+   "prev_hash": "ab498e7ac218c513bfc755dbc185f092c3ef50d7f7843f799fa4e6330bb8e97f",
+   "hash": "c1f2d151342ddd6aa18a4c66c066f8b78389ededc0bf0b18d295a4ae02234324"
+  },
+  {
+   "seq": 5,
+   "event": {
+    "event_type": "access.granted",
+    "timestamp": "2026-12-17T09:45:14.158092975Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "attempted_operation": "encrypt_field",
+     "capability": "solum:crypto:encrypt",
+     "purpose": "care_provision",
+     "subject_id": "patient-ä"
+    }
+   },
+   "prev_hash": "c1f2d151342ddd6aa18a4c66c066f8b78389ededc0bf0b18d295a4ae02234324",
+   "hash": "7610e266d1d3d4632b4c733d70c5d26133c1814840a68040b3aa93ee5dfdc04a"
+  },
+  {
+   "seq": 6,
+   "event": {
+    "event_type": "data.encrypt",
+    "timestamp": "2026-12-17T09:45:14.160610244Z",
+    "actor": "standalone:dr-a",
+    "data_category": "laboratory_results",
+    "outcome": "success",
+    "details": {
+     "category": "laboratory_results",
+     "key_ref": "hospital/main",
+     "purpose": "care_provision",
+     "subject_id": "patient-ä"
+    }
+   },
+   "prev_hash": "7610e266d1d3d4632b4c733d70c5d26133c1814840a68040b3aa93ee5dfdc04a",
+   "hash": "6ccd52098b978d61773ced4f38f0d0daff1a2ad9bcd03467b8bdb34c93927b5a"
+  },
+  {
+   "seq": 7,
+   "event": {
+    "event_type": "key.use",
+    "timestamp": "2026-12-17T09:45:14.162145338Z",
+    "actor": "standalone:dr-a",
+    "data_category": "laboratory_results",
+    "outcome": "success",
+    "details": {
+     "category": "laboratory_results",
+     "key_ref": "hospital/main",
+     "purpose": "care_provision",
+     "subject_id": "patient-ä"
+    }
+   },
+   "prev_hash": "6ccd52098b978d61773ced4f38f0d0daff1a2ad9bcd03467b8bdb34c93927b5a",
+   "hash": "af3682629f4bc03d851174b92f0ee30784bd70e7a48cf2a4e1c998721bd73de0"
+  },
+  {
+   "seq": 8,
+   "event": {
+    "event_type": "identity.authenticated",
+    "timestamp": "2026-12-17T09:45:14.165585478Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "issuer": "https://idp.h"
+    }
+   },
+   "prev_hash": "af3682629f4bc03d851174b92f0ee30784bd70e7a48cf2a4e1c998721bd73de0",
+   "hash": "c76d3fbc305dd34ee22db8707795e7f60150b7510185ddb9d5c2bd83b14899e9"
+  },
+  {
+   "seq": 9,
+   "event": {
+    "event_type": "access.granted",
+    "timestamp": "2026-12-17T09:45:14.168987674Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "attempted_operation": "decrypt_field",
+     "capability": "solum:crypto:decrypt",
+     "purpose": "care_provision",
+     "subject_id": "patient-ä"
+    }
+   },
+   "prev_hash": "c76d3fbc305dd34ee22db8707795e7f60150b7510185ddb9d5c2bd83b14899e9",
+   "hash": "c10e4bfd36d82f959e94b9d1dd06921095040021319910e9dfc33954efa82f11"
+  },
+  {
+   "seq": 10,
+   "event": {
+    "event_type": "data.decrypt",
+    "timestamp": "2026-12-17T09:45:14.170944855Z",
+    "actor": "standalone:dr-a",
+    "data_category": "laboratory_results",
+    "outcome": "success",
+    "details": {
+     "category": "laboratory_results",
+     "key_ref": "hospital/main",
+     "purpose": "care_provision",
+     "subject_id": "patient-ä"
+    }
+   },
+   "prev_hash": "c10e4bfd36d82f959e94b9d1dd06921095040021319910e9dfc33954efa82f11",
+   "hash": "d2997db04e57c993740223202f3ca0e688474b3684644a9c3c1f008cd83201f2"
+  },
+  {
+   "seq": 11,
+   "event": {
+    "event_type": "key.use",
+    "timestamp": "2026-12-17T09:45:14.172269632Z",
+    "actor": "standalone:dr-a",
+    "data_category": "laboratory_results",
+    "outcome": "success",
+    "details": {
+     "category": "laboratory_results",
+     "key_ref": "hospital/main",
+     "purpose": "care_provision",
+     "subject_id": "patient-ä"
+    }
+   },
+   "prev_hash": "d2997db04e57c993740223202f3ca0e688474b3684644a9c3c1f008cd83201f2",
+   "hash": "b1fa058ef2a9eff1de96e1e5e2a7886ba0551129e40f3670ab63089c44d1de73"
+  },
+  {
+   "seq": 12,
+   "event": {
+    "event_type": "data.read",
+    "timestamp": "2026-12-17T09:45:14.173516865Z",
+    "actor": "standalone:dr-a",
+    "data_category": "laboratory_results",
+    "outcome": "success",
+    "details": {
+     "category": "laboratory_results",
+     "key_ref": "hospital/main",
+     "purpose": "care_provision",
+     "subject_id": "patient-ä"
+    }
+   },
+   "prev_hash": "b1fa058ef2a9eff1de96e1e5e2a7886ba0551129e40f3670ab63089c44d1de73",
+   "hash": "a6fd16e6978baa557894401203588b3bbff77c1657bd1cfb1cfed4574be90a75"
+  },
+  {
+   "seq": 13,
+   "event": {
+    "event_type": "identity.authenticated",
+    "timestamp": "2026-12-17T09:45:14.176609003Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "issuer": "https://idp.h"
+    }
+   },
+   "prev_hash": "a6fd16e6978baa557894401203588b3bbff77c1657bd1cfb1cfed4574be90a75",
+   "hash": "bfc8ee20295cc394e07b862bccf94eab6fa8352207a3c7273c3b40f4aae8b456"
+  },
+  {
+   "seq": 14,
+   "event": {
+    "event_type": "access.granted",
+    "timestamp": "2026-12-17T09:45:14.178066876Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "attempted_operation": "encrypt_field",
+     "capability": "solum:crypto:encrypt",
+     "purpose": "care_provision",
+     "subject_id": "patient-b"
+    }
+   },
+   "prev_hash": "bfc8ee20295cc394e07b862bccf94eab6fa8352207a3c7273c3b40f4aae8b456",
+   "hash": "fb938773be1a0e087a1dfaa1fd4e846fc2f1ec2de1cff1f9377a42ae71641892"
+  },
+  {
+   "seq": 15,
+   "event": {
+    "event_type": "consent.denied",
+    "timestamp": "2026-12-17T09:45:14.179403527Z",
+    "actor": "standalone:dr-a",
+    "data_category": "laboratory_results",
+    "outcome": "failure",
+    "details": {
+     "attempted_operation": "encrypt_field",
+     "category": "laboratory_results",
+     "purpose": "care_provision",
+     "reason": "active_consent_required",
+     "subject_id": "patient-b"
+    }
+   },
+   "prev_hash": "fb938773be1a0e087a1dfaa1fd4e846fc2f1ec2de1cff1f9377a42ae71641892",
+   "hash": "189304cf623044afc541fca284d4f0346360dabb454b8a84c1134a68901ccb66"
+  },
+  {
+   "seq": 16,
+   "event": {
+    "event_type": "identity.authenticated",
+    "timestamp": "2026-12-17T09:45:14.182486208Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "issuer": "https://idp.h"
+    }
+   },
+   "prev_hash": "189304cf623044afc541fca284d4f0346360dabb454b8a84c1134a68901ccb66",
+   "hash": "3428712bba7fc0abc2862f003c80b7aab7bc7573bf08a257a45490791a538eda"
+  },
+  {
+   "seq": 17,
+   "event": {
+    "event_type": "identity.authenticated",
+    "timestamp": "2026-12-17T09:45:14.186732090Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "issuer": "https://idp.h"
+    }
+   },
+   "prev_hash": "3428712bba7fc0abc2862f003c80b7aab7bc7573bf08a257a45490791a538eda",
+   "hash": "660881ba1c60a3d561dd131e2edfb299cbedd6b0c62fbe88a3ae2122e54266bc"
+  },
+  {
+   "seq": 18,
+   "event": {
+    "event_type": "access.granted",
+    "timestamp": "2026-12-17T09:45:14.188230220Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "attempted_operation": "grant_consent",
+     "capability": "solum:consent:grant",
+     "purpose": "care_provision",
+     "subject_id": "patient-1"
+    }
+   },
+   "prev_hash": "660881ba1c60a3d561dd131e2edfb299cbedd6b0c62fbe88a3ae2122e54266bc",
+   "hash": "f1ba8bbfa9e3313768d7ddda2cc70c8696a6cc440ad491b2f6601d0c7778666a"
+  },
+  {
+   "seq": 19,
+   "event": {
+    "event_type": "consent.granted",
+    "timestamp": "2026-12-17T09:45:14.189547718Z",
+    "actor": "standalone:dr-a",
+    "data_category": "fhir_resource",
+    "outcome": "success",
+    "details": {
+     "consent_id": "db6fda0c-aa28-494c-9b30-293ef034cd8d",
+     "purpose": "care_provision",
+     "subject_id": "patient-1"
+    }
+   },
+   "prev_hash": "f1ba8bbfa9e3313768d7ddda2cc70c8696a6cc440ad491b2f6601d0c7778666a",
+   "hash": "12ee04a7f7ed36cccead7740afa6f1fd9f6645a24f28204dd9f9973cf5c9dd41"
+  },
+  {
+   "seq": 20,
+   "event": {
+    "event_type": "identity.authenticated",
+    "timestamp": "2026-12-17T09:45:14.196202190Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "issuer": "https://idp.h"
+    }
+   },
+   "prev_hash": "12ee04a7f7ed36cccead7740afa6f1fd9f6645a24f28204dd9f9973cf5c9dd41",
+   "hash": "3620ae92cbf051e9c61f4b48dbc2a23771d667e308a6c1844655e0a22b932bd7"
+  },
+  {
+   "seq": 21,
+   "event": {
+    "event_type": "access.granted",
+    "timestamp": "2026-12-17T09:45:14.197731619Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "attempted_operation": "revoke_consent",
+     "capability": "solum:consent:revoke",
+     "purpose": "care_provision",
+     "subject_id": "patient-ä"
+    }
+   },
+   "prev_hash": "3620ae92cbf051e9c61f4b48dbc2a23771d667e308a6c1844655e0a22b932bd7",
+   "hash": "1b3f2f7f5923b861c4bad3ee516a39fbc0e6ca3a61324d57fd780267a5e15270"
+  },
+  {
+   "seq": 22,
+   "event": {
+    "event_type": "consent.revoked",
+    "timestamp": "2026-12-17T09:45:14.199013500Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "consent_id": "b2b2b1e1-c910-4ad1-acc3-685907d6c7b9",
+     "purpose": "care_provision",
+     "subject_id": "patient-ä"
+    }
+   },
+   "prev_hash": "1b3f2f7f5923b861c4bad3ee516a39fbc0e6ca3a61324d57fd780267a5e15270",
+   "hash": "aef4b2ce1da2d20b724487cf9d81783e0d7437a1675b6a5bc7344ca083714de0"
+  },
+  {
+   "seq": 23,
+   "event": {
+    "event_type": "identity.authenticated",
+    "timestamp": "2026-12-17T09:45:14.210499467Z",
+    "actor": "standalone:dr-a",
+    "data_category": null,
+    "outcome": "success",
+    "details": {
+     "issuer": "https://idp.h"
+    }
+   },
+   "prev_hash": "aef4b2ce1da2d20b724487cf9d81783e0d7437a1675b6a5bc7344ca083714de0",
+   "hash": "2af93ff158c8605f1deb22f6e2bdbb229040f8094af2eac22a8bca5a1f0c79b7"
+  }
+ ]
+}

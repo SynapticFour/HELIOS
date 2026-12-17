@@ -1,7 +1,7 @@
 [helios]
-signing_key = "~/.helios/keys/helios.key"
+# signing_key = "~/.helios/keys/helios.key"
 # Public keys (*.pub) used to verify signatures. Embedded PEMs in reports are not trusted.
-trusted_keys_dir = "~/.helios/keys"
+# trusted_keys_dir = "~/.helios/keys"
 audit_db = "~/.helios/helios.db"
 cache_dir = "~/.helios/cache"
 log_level = "INFO"
@@ -10,7 +10,7 @@ command_timeout_seconds = 86400
 
 [helios.checks]
 # Empty list is rejected. Name every check that should run.
-enabled = ["reference_genome", "container_pinning", "mane_transcripts", "vus_rate", "crypt4gh_output"]
+enabled = ["reference_genome", "container_pinning", "mane_transcripts", "vus_rate", "crypt4gh_output", "ferrum_wes_outputs"]
 reference_genome_required = "GRCh38"
 mane_pass_threshold = 0.90
 mane_warn_threshold = 0.50

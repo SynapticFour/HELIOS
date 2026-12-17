@@ -10,7 +10,11 @@ from typing import Any
 
 from helios.core.audit_record import ContainerRecord
 from helios.core.run_context import RunContext
-from helios.integrations.containers import format_container_ref, split_container
+from helios.integrations.containers import (
+    format_container_ref,
+    is_digest_pinned,
+    split_container,
+)
 
 
 @dataclass(slots=True)
@@ -79,7 +83,7 @@ class SnakemakeRunParser:
                 name=name,
                 tag=tag,
                 digest=digest,
-                pinned=bool(digest) and tag not in {"", "latest"},
+                pinned=is_digest_pinned(container),
             )
         return list(found.values())
 
