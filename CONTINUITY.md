@@ -2,7 +2,7 @@
 
 Survivability notes. **True on `origin/main` today.** Not legal advice. Not certification.
 
-Checked on 2026-12-12. Release tags: `git tag` (do not copy a tag or commit SHA into this file). This repository has no `VERSIONS.lock`. Package version: `pyproject.toml`. PyPI `helios-audit` **0.1.3** matches git tag `v0.1.3`. `main` is ahead of that tag.
+Checked on 2026-12-12. Release tags: `git tag` (do not copy a tag or commit SHA into this file). This repository has no `VERSIONS.lock`. Package version: `pyproject.toml`. PyPI `helios-audit` **0.1.4** matches git tag `v0.1.4`. `main` is ahead of that tag.
 
 ## What this project is
 
@@ -25,7 +25,7 @@ Genomics pipeline **audit evidence** framework: signed audit trails, checks, exp
 git clone https://github.com/SynapticFour/HELIOS.git
 cd HELIOS
 git tag -l 'v*'
-git checkout <tag>     # tag v0.1.3 matches PyPI 0.1.3; main is ahead of that tag
+git checkout <tag>     # tag v0.1.4 matches PyPI 0.1.4; main is ahead of that tag
 # git checkout main
 python3.11 -m venv .venv
 . .venv/bin/activate
@@ -77,7 +77,7 @@ HELIOS is maintained by a single steward (Synaptic Four). To reduce dependence o
 
 | Action | Command |
 |--------|---------|
-| Install (PyPI, tag v0.1.3) | `pip install helios-audit==0.1.3` **or** clone the `v0.1.3` tag → venv → `make install` |
+| Install (PyPI, tag v0.1.4) | `pip install helios-audit==0.1.4` **or** clone the `v0.1.4` tag → venv → `make install` |
 | Install (from main) | Clone → Python 3.11 venv → `make install` (version is `pyproject.toml`; it can be ahead of the tag) |
 | Prove | `make prove` |
 | Start dashboard | set `HELIOS_DASHBOARD_API_KEY` → `make up` |

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-17
+
 **Reports from 0.1.3 and older can say more than was measured.** Run the checks again where it matters. Some runs that passed will now fail.
 
 ### Security
