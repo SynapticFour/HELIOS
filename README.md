@@ -24,7 +24,7 @@ Conformance of a running HTTP API stays in [Helix](https://github.com/SynapticFo
 
 - Early use is not general availability and not a certificate. Registry: HELIOS-MATURITY-001.
 - The file it reads is an export already on disk. Registry: TOOL-HELIOS-USE-001.
-- `make prove` is not a certification. The workflow that runs the tests does not start on every push. It starts when someone asks. Registry: TOOL-HELIOS-STATUS-001.
+- `make prove` is not a certification. The tests, `make prove` included, run on every pull request and on every push to `main`. Registry: TOOL-HELIOS-STATUS-001.
 - `pip install helios-audit==0.1.4` matches tag `v0.1.4`, not the default branch.
 - It does not check that a GA4GH HTTP service conforms. That is Helix and HelixTest.
 - The dashboard (`make up`) is optional and needs `HELIOS_DASHBOARD_API_KEY`.
