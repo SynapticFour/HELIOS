@@ -370,8 +370,10 @@ def verify(
         )
         raise typer.Exit(code=1)
 
-    console.print(f"[green]The signature holds.[/green] Run {record.run_id}, "
-                  f"pipeline {record.pipeline_name}, signed with {fingerprint}.")
+    console.print(
+        f"[green]The signature holds.[/green] Run {record.run_id}, "
+        f"pipeline {record.pipeline_name}, signed with {fingerprint}."
+    )
     console.print(
         "That proves this file has not changed since it was signed by the holder of that "
         "key. It does not prove whose key it is: you decided that by putting it in "
