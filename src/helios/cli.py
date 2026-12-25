@@ -329,7 +329,10 @@ def verify(
     report_file: Annotated[Path, typer.Argument(help="A signed report you received.")],
     keys: Annotated[
         Path | None,
-        typer.Option("--keys", help="Directory of trusted *.pub keys. Default: the configured store."),
+        typer.Option(
+            "--keys",
+            help="Directory of trusted *.pub keys. Default: the configured store.",
+        ),
     ] = None,
 ) -> None:
     """Check a report someone sent you, without running HELIOS yourself.
