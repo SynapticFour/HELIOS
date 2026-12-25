@@ -18,6 +18,7 @@ Conformance of a running HTTP API stays in [Helix](https://github.com/SynapticFo
 
 - It reads export JSON from disk and writes a signed check trail. It does not call other product APIs and it does not orchestrate them. Registry: TOOL-HELIOS-USE-001.
 - `make prove` signs a fixture chain and rejects a tampered chain. No Nextflow and no network. Registry: TOOL-HELIOS-STATUS-001.
+- `helios verify <report.json> --keys <dir>` checks a report you were sent, without running HELIOS yourself. It verifies against the keys you trust, never against a key carried inside the report, and says plainly what a held signature does and does not prove. Free, like the rest of HELIOS: a signature nobody outside can check is a claim, not evidence.
 - The package name is `helios-audit`. `pyproject.toml` and PyPI are `0.1.4`. Later changes on the default branch are in `CHANGELOG.md` under "Unreleased".
 
 ## Limits
