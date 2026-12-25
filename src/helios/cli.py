@@ -325,6 +325,64 @@ def validate(run_id: UUID) -> None:
 
 
 @app.command()
+def verify(
+    report_file: Annotated[Path, typer.Argument(help="A signed report you received.")],
+    keys: Annotated[
+        Path | None,
+        typer.Option("--keys", help="Directory of trusted *.pub keys. Default: the configured store."),
+    ] = None,
+) -> None:
+    """Check a report someone sent you, without running HELIOS yourself.
+
+    Everything else here is for the operator: it reads their database and their run ids.
+    The person who most needs a seal checked is the one who did not produce it -- a
+    partner, an auditor at another institution, a reviewer -- and they hold only the file.
+    A signature nobody outside can check is a claim, not evidence.
+
+    This deliberately verifies against the reader's own trust store and never against a
+    key carried inside the report. A report that brings its own key proves only that
+    whoever wrote it could also write a key.
+    """
+    try:
+        payload = report_file.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise typer.BadParameter(f"Cannot read {report_file}: {exc}") from exc
+    try:
+        record = AuditRecord.model_validate_json(payload)
+    except ValidationError as exc:
+        console.print(f"[red]{report_file} is not a HELIOS report.[/red]")
+        raise typer.Exit(code=2) from exc
+
+    if record.signature is None:
+        console.print("[red]This report carries no signature, so there is nothing to check.[/red]")
+        raise typer.Exit(code=1)
+
+    trusted = keys if keys is not None else load_config(_settings_path(None)).trusted_keys_dir
+    fingerprint = record.signature.public_key_fingerprint
+    if not record.verify_signature(trusted_keys_dir=trusted):
+        console.print(
+            f"[red]The signature does not hold.[/red] Either the report changed after it "
+            f"was signed, or the key that signed it ({fingerprint}) is not among the keys "
+            f"you trust in {trusted}."
+        )
+        raise typer.Exit(code=1)
+
+    console.print(f"[green]The signature holds.[/green] Run {record.run_id}, "
+                  f"pipeline {record.pipeline_name}, signed with {fingerprint}.")
+    console.print(
+        "That proves this file has not changed since it was signed by the holder of that "
+        "key. It does not prove whose key it is: you decided that by putting it in "
+        f"{trusted}."
+    )
+    failed = [check for check in record.checks if check.status == "fail"]
+    if failed:
+        console.print(
+            f"[yellow]The report itself records {len(failed)} failed check(s):[/yellow] "
+            + ", ".join(check.check_id for check in failed)
+        )
+
+
+@app.command()
 def report(
     run_id: UUID,
     format: Literal["json", "pdf", "rocrate"] | None = typer.Option(None, "--format"),
