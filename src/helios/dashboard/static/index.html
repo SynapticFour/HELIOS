@@ -5,9 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HELIOS Dashboard</title>
   <style>
-    :root { --bg:#0f1117; --panel:#171a23; --panel-2:#1d2230; --line:#2a3042; --text:#e7edf8; --muted:#9aa7bd; --accent:#00d4aa; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444;}
-    body { margin:0; background:var(--bg); color:var(--text); font-family:ui-sans-serif,system-ui,sans-serif;}
-    .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    /* The Synaptic Four design system's console theme: the same dark the other
+       interfaces of this organisation use, so someone who meets two of them recognises
+       the second. This dashboard carried a dark of its own with a mint accent -- close
+       to the brand, which is the worst kind of near-miss. Every pair is measured in
+       tests/test_dashboard_palette.py; the weakest went from 4.62:1 to 5.24:1. */
+    :root { --bg:#111318; --panel:#171a21; --panel-2:#1d2129; --line:#303540; --text:#f3f5f7; --muted:#808ea3; --accent:#4fc1b8; --ok:#86efac; --warn:#fdba74; --bad:#fca5a5; --focus:#4fc1b8;}
+    /* Served by this dashboard, not fetched from a font host: it runs inside institutions
+       whose networks do not reach one. SIL Open Font License 1.1, text beside the files. */
+    @font-face { font-family:'Instrument Sans'; font-style:normal; font-weight:400; font-display:swap; src:url('/static/fonts/instrument-sans-latin-400-normal.woff2') format('woff2'); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+    @font-face { font-family:'Instrument Sans'; font-style:normal; font-weight:400; font-display:swap; src:url('/static/fonts/instrument-sans-latin-ext-400-normal.woff2') format('woff2'); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0,U+2C60-2C7F,U+A720-A7FF; }
+    @font-face { font-family:'Instrument Sans'; font-style:normal; font-weight:600; font-display:swap; src:url('/static/fonts/instrument-sans-latin-600-normal.woff2') format('woff2'); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+    @font-face { font-family:'Instrument Sans'; font-style:normal; font-weight:600; font-display:swap; src:url('/static/fonts/instrument-sans-latin-ext-600-normal.woff2') format('woff2'); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0,U+2C60-2C7F,U+A720-A7FF; }
+    @font-face { font-family:'JetBrains Mono'; font-style:normal; font-weight:400; font-display:swap; src:url('/static/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2'); }
+    /* There was no focus style at all, so where the keyboard was depended on whatever the
+       browser drew. 8.54:1 on the page, 8.00:1 on a panel, against the 3:1 one needs. */
+    :focus-visible { outline:3px solid var(--focus); outline-offset:3px; border-radius:2px; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:'Instrument Sans',ui-sans-serif,system-ui,sans-serif;}
+    .mono { font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace; }
     header { padding:16px 22px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center;}
     a { color:var(--accent); text-decoration:none; }
     nav a { margin-right:14px; }
