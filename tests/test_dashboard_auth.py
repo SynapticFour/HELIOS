@@ -106,3 +106,30 @@ def test_env_dashboard_api_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
     monkeypatch.setenv("HELIOS_DASHBOARD_API_KEY", "from-env")
     settings = HeliosSettings(audit_db=tmp_path / "e.db", signing_key=tmp_path / "k.key")
     assert settings.dashboard_api_key == "from-env"
+
+
+def test_the_api_description_is_readable_without_a_key(tmp_path: Path) -> None:
+    """Someone evaluating HELIOS must be able to read the API before they have a key.
+
+    The document says which endpoints exist and what shape they take, which the source
+    says too. Holding it behind the key protects nothing and costs every integrator a
+    round trip through a person.
+    """
+    with TestClient(create_app(settings=_settings(tmp_path))) as client:
+        document = client.get("/openapi.json")
+        assert document.status_code == 200, document.text
+        paths = document.json()["paths"]
+        assert paths, "the document must describe at least one endpoint"
+        assert client.get("/docs").status_code == 200
+
+        # And the endpoints themselves are still shut.
+        for path in paths:
+            if path in {"/health", "/", "/openapi.json", "/docs", "/redoc"}:
+                continue
+            if "{" in path:
+                continue
+            response = client.get(path)
+            assert response.status_code in (401, 405), (
+                f"{path} answered {response.status_code} without a key; "
+                "opening the description must not open the data"
+            )
