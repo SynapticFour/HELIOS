@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **The dashboard is the same dark as everything else.** Its palette was its own; it is
+  the console theme the other Synaptic Four interfaces use, with Instrument Sans and
+  JetBrains Mono served from the dashboard's own static files and a `:focus-visible`
+  style, of which there had been none. The weakest text pair went from 4.62:1 to 5.24:1,
+  and seventeen parametrised tests hold the palette so it cannot drift back.
+
 - `ci.yml` runs on every pull request and on every push to `main`, no longer only by hand.
 
 ## [0.1.4] - 2026-12-17
