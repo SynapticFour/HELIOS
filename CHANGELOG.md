@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-26
+
 ### Changed
 - **The dashboard is the same dark as everything else.** Its palette was its own; it is
   the console theme the other Synaptic Four interfaces use, with Instrument Sans and
