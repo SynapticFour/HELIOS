@@ -35,8 +35,19 @@ def extract_api_key(request: Request) -> str | None:
 
 
 def _is_public_path(path: str) -> bool:
-    """Paths that remain reachable without an API key (UI shell + health)."""
-    return path in {"/health", "/"} or path.startswith("/static/")
+    """Paths that remain reachable without an API key.
+
+    The UI shell, health, and the API's own description. Someone evaluating HELIOS has
+    to be able to read what the dashboard API offers before anyone issues them a key,
+    and the description says only which endpoints exist and what shape they take --
+    which the source says too. Holding it back protects nothing and costs every
+    integrator a round trip through a person.
+    """
+    return (
+        path in {"/health", "/", "/openapi.json", "/docs", "/redoc"}
+        or path.startswith("/static/")
+        or path.startswith("/docs/")
+    )
 
 
 class DashboardAuthMiddleware(BaseHTTPMiddleware):
