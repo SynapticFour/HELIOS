@@ -51,6 +51,7 @@ jobs:
         run: |
           python - <<'PY'
           import os
+          import os
           import pathlib
           import tomllib
           data = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))
@@ -64,6 +65,15 @@ jobs:
           assert tag == f"v{version}", f"tag {tag} does not match version {version}"
           init = pathlib.Path("src/helios/__init__.py").read_text(encoding="utf-8")
           assert f'__version__ = "{version}"' in init, "pyproject version must match helios.__version__"
+          # The tag has to be the version it claims. v0.1.5 was pushed while both files still
+          # said 0.1.4: this step passed, the build produced 0.1.4, and skip-existing turned
+          # publishing into a silent no-op -- a release that looked green and shipped nothing.
+          tag = os.environ.get("GITHUB_REF_NAME", "")
+          assert tag == f"v{version}", (
+              f"tag {tag!r} does not name version {version!r}. Set both pyproject.toml and "
+              "src/helios/__init__.py to the version the tag claims, or tag the version that "
+              "is in them."
+          )
           PY
       - name: Build
         run: |
