@@ -56,9 +56,10 @@ class ContainerPinningCheck(BaseCheck):
             warnings = []
 
         if not unique:
+            required = bool(self.settings.checks.containers_required if self.settings else False)
             return CheckResult(
                 check_id=self.check_id,
-                status="fail",
+                status="fail" if required else "skip",
                 message="No container definitions found; cannot attest pinning.",
                 evidence={"containers_scanned": "0"},
             )

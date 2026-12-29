@@ -27,11 +27,11 @@ export HELIOS_KEY_PASSPHRASE='use a real secret'
 helios key generate
 ```
 
-`helios init` copies `helios.toml.example`. An empty `checks.enabled` list is rejected. The example includes `ferrum_wes_outputs`: Ferrum WES outputs must be DRS ids. HELIOS does not call Ferrum.
+`helios init` copies `helios.toml.example`. The profile `general` works for any workflow.
 
 `helios key generate` is passphrase-encrypted by default. Without `HELIOS_KEY_PASSPHRASE`, generation refuses unless you pass `--allow-unencrypted`, which is for a development machine only. Verification never trusts a PEM embedded in a report.
 
-Wrapping a Nextflow run, and `helios report` / `helios validate`, are in [quickstart.md](quickstart.md). Exit 1 if any enabled check fails. A failed wrapped pipeline is not signed.
+Wrapping a Nextflow run, and `helios report` / `helios validate`, are in [quickstart.md](quickstart.md). Exit 1 if any enabled check fails. A failed pipeline is recorded as failed.
 
 Optional dashboard: `make up` requires `HELIOS_DASHBOARD_API_KEY`. The page is `http://127.0.0.1:8765/static/index.html`.
 

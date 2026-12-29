@@ -13,11 +13,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from helios.checks import CheckRegistry
 from helios.config import load_config
-from helios.core.audit_record import AuditRecord
-from helios.core.persist import hash_files, persist_record
-from helios.integrations.nextflow import NextflowRunParser
+from helios.integrations.local_run import record_run
+from helios.integrations.sources import clean_text, clean_value
 
 
 @dataclass(slots=True)
@@ -59,19 +57,18 @@ def onFlowCreate(session: Any) -> None:
 
 
 def onFlowComplete(session: Any) -> None:
-    """Generate audit record after successful Nextflow execution.
+    """Generate the audit record. Nextflow also calls this after an error.
 
-    Nextflow also calls this after an error. A failed run is not signed.
+    The record of a failed run says that it failed.
     """
     try:
-        if not _state_for(session).failed:
-            _generate_audit(session=session)
+        _generate_audit(session=session)
     finally:
         _drop_session(session)
 
 
 def onFlowError(session: Any, error: Exception) -> None:
-    """Do not sign an audit for a failed Nextflow execution."""
+    """Remember the error for the record that ``onFlowComplete`` writes."""
     state = _state_for(session)
     state.failed = True
     state.error_message = str(error)
@@ -81,36 +78,16 @@ def _generate_audit(session: Any) -> None:
     state = _state_for(session)
     work_dir = Path(str(getattr(session, "workDir", ".")))
     output_dir = Path(str(getattr(session, "outputDir", ".")))
-    parser = NextflowRunParser(work_dir=work_dir, output_dir=output_dir)
-    context = parser.build_run_context()
-    context.parameters.update(state.parameters)
-
-    settings = load_config()
-    registry = CheckRegistry()
-    enabled = registry.resolve_enabled(settings.checks.enabled)
-    results = registry.run_all(context, enabled=enabled, settings=settings)
-    config = parser.parse_config()
-    output_hashes = hash_files(context.artifacts)
-    input_hashes = hash_files(
-        [
-            parser.trace_file,
-            parser.config_file,
-            parser.log_file,
-            *[Path(str(value)) for value in context.parameters.values() if isinstance(value, str)],
-        ]
-    )
-    record = AuditRecord(
-        pipeline_name=config.name,
-        pipeline_version=config.version,
-        executor="nextflow",
+    parameters = clean_value(state.parameters)
+    extra = dict(parameters) if isinstance(parameters, dict) else {}
+    if state.error_message:
+        extra["error"] = clean_text(state.error_message)
+    record_run(
+        "nextflow",
+        work_dir,
+        output_dir,
+        load_config(),
         start_time=state.start_time or datetime.now(UTC),
-        end_time=datetime.now(UTC),
-        input_files=input_hashes,
-        output_files=output_hashes,
-        containers=parser.get_containers(),
-        parameters=context.parameters,
-        checks=results,
-        work_dir=str(work_dir),
-        output_dir=str(output_dir),
+        exit_code=1 if state.failed else 0,
+        extra_parameters=extra,
     )
-    persist_record(record, settings, sign=True)

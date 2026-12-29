@@ -17,17 +17,19 @@ def export_json(
     *,
     include_ai_act: bool = False,
 ) -> Path:
-    """Write audit record JSON report with optional AI Act Article 11 fragment.
+    """Write the report. Nothing in this file lies outside the seal.
 
-    The fragment is included only when ``include_ai_act`` is true (config
-    ``export.ai_act_fragment``). It is engineering orientation, not a risk
-    classification.
+    With ``include_ai_act`` (config ``export.ai_act_fragment``) an AI Act Article 11
+    fragment goes into a second file, ``<name>.ai-act-fragment``. It is engineering
+    orientation, not a risk classification, and it is not sealed.
     """
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    payload = record.model_dump(mode="json")
+    output_path.write_text(json.dumps(record.model_dump(mode="json"), indent=2), encoding="utf-8")
     if include_ai_act:
-        payload["ai_act_art11_fragment"] = _build_ai_act_art11_fragment(record)
-    output_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        # Its own ending, so that nobody takes it for a report: "*.json" is where those are found.
+        output_path.with_suffix(".ai-act-fragment").write_text(
+            json.dumps(_build_ai_act_art11_fragment(record), indent=2), encoding="utf-8"
+        )
     return output_path
 
 

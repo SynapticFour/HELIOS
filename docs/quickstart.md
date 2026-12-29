@@ -34,7 +34,7 @@ API routes under `/api/v1/*` require the key (`X-API-Key` or Bearer). `/health` 
 helios init
 ```
 
-This copies `helios.toml.example`. Empty `checks.enabled` is rejected — name the checks to run. Default example includes `ferrum_wes_outputs` (GA4GH-WES-DRS-001): Ferrum WES outputs must be DRS ids. HELIOS does not call Ferrum. Full key list: [operator.md](operator.md).
+This copies `helios.toml.example`. The default profile `general` checks whether the record is complete and the containers are pinned. `human-genetics` adds GRCh38, MANE and VUS. Full key list: [operator.md](operator.md).
 
 ## 3) Generate signing keys
 
@@ -50,16 +50,19 @@ The matching `helios.pub` is the trust-store entry. Verification never trusts a 
 ## 4) Wrap a Nextflow run
 
 ```bash
-helios run --pipeline nextflow --work-dir ./work --output-dir ./results
+helios run --pipeline nextflow --output-dir ./results -- nextflow run main.nf
 ```
 
-Exit **1** if any enabled check fails. Failed wrapped pipelines are not signed. `--no-sign` is explicit and still fails the process on check failures.
+The record names inputs, workflow, engine, containers and results, and says what it could not find. Exit **1** if any enabled check fails. A failed pipeline is recorded as failed.
+
+A finished run in Ferrum: `helios ferrum <run-id> --url https://ferrum.example.org`. `--no-sign` is explicit and still fails the process on check failures.
 
 ## 5) Export and validate
 
 ```bash
-helios report --run-id <run-id> --format json
+helios report <run-id> --format json      # or pdf, rocrate
 helios validate <run-id>
+helios verify <report.json> --keys <dir>  # for whoever receives it
 ```
 
-`validate` checks the signature against `trusted_keys_dir` (`*.pub`) and re-runs checks on stored paths. Exit 1 on an untrusted signature or a failed check.
+`validate` checks the signature against `trusted_keys_dir` (`*.pub`) and re-runs checks on stored paths and compares the files. Exit 1 on an untrusted signature or a failed check.

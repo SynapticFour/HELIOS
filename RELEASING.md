@@ -59,6 +59,8 @@ Then confirm the Release workflow, the PyPI project page, and `pip install helio
 
 ## Subsequent releases
 
+`v0.1.5` was tagged while `pyproject.toml` still said 0.1.4. PyPI had 0.1.4 already, `skip-existing` hid that, and 0.1.5 never came out. `release.yml` now stops if tag and version differ, and `make verify-release` if the version is tagged already.
+
 1. Bump `version` in `pyproject.toml` and `__version__` in `src/helios/__init__.py`.
 2. Update `CHANGELOG.md`.
 3. Run `make verify-release` on the commit you will tag. [`ci.yml`](.github/workflows/ci.yml) must be green on that commit; it runs on every push to `main`. Dispatch CodeQL from [docs/CI.md](docs/CI.md) when you want it. A `v*` tag starts `release.yml` (PyPI) and `docker-release.yml` (GHCR).

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-08-15
+- Amended by [0004](0004-complete-run-record.md): failed runs are recorded as failed.
 
 ## Context
 

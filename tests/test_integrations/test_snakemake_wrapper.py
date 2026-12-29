@@ -27,7 +27,7 @@ def test_snakemake_parser_metadata_and_wrapper(tmp_path: Path, monkeypatch) -> N
                 "conda_env": "envs/call.yaml",
                 "container_img_url": "docker.io/tool:1.0@sha256:abc",
                 "input": ["in.vcf"],
-                "output": ["out.vcf"],
+                "output": ["results/out.vcf"],
             }
         ),
         encoding="utf-8",
@@ -39,22 +39,24 @@ def test_snakemake_parser_metadata_and_wrapper(tmp_path: Path, monkeypatch) -> N
     context = parser.build_run_context()
     assert context.metadata["rule_count"] == "1"
 
+    saved: list = []
     monkeypatch.setattr(
         "helios.integrations.snakemake_wrapper.subprocess.run",
-        lambda *args, **kwargs: SimpleNamespace(returncode=1),
+        lambda *args, **kwargs: SimpleNamespace(returncode=1, stdout=""),
+    )
+    monkeypatch.setattr(
+        "helios.integrations.local_run.persist_record",
+        lambda record, settings, sign=True: saved.append(record) or record,
     )
     failed = run_wrapped_snakemake(["snakemake", "--cores", "1"], snk_root, out_dir)
     assert failed == 1
+    assert saved[-1].run_state == "failed" and saved[-1].exit_code == 1
     monkeypatch.setattr(
         "helios.integrations.snakemake_wrapper.subprocess.run",
-        lambda *args, **kwargs: SimpleNamespace(returncode=0),
+        lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout="9.0"),
     )
     monkeypatch.setattr(
-        "helios.integrations.snakemake_wrapper.persist_record",
-        lambda record, settings, sign=True: record,
-    )
-    monkeypatch.setattr(
-        "helios.integrations.snakemake_wrapper.CheckRegistry.run_all",
+        "helios.checks.CheckRegistry.run_all",
         lambda self, ctx, enabled=None, settings=None: [],
     )
     code = run_wrapped_snakemake(["snakemake", "--cores", "1"], snk_root, out_dir)

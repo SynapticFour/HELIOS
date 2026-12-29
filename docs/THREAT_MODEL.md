@@ -66,9 +66,9 @@ HELIOS typically runs **inside the operator’s trust domain**. Synaptic Four do
 | STRIDE | Mitigations | Residual |
 |--------|-------------|----------|
 | Spoofing | Signed reports verified against trusted_keys_dir | Unsigned only with --no-sign / allow_unsigned |
-| Tampering | Digests of inputs; signed output | Weak if signing skipped |
-| Repudiation | Report metadata + timestamps | Operator clock trust |
-| Info disclosure | Minimize PII in reports | Sample IDs in paths |
+| Tampering | Digests of inputs, workflow and results; the seal covers the whole report file | Weak if signing skipped |
+| Repudiation | Report metadata; time of signing under the seal (schema 2) | Operator clock trust |
+| Info disclosure | Options and parameters named like a secret are masked, addresses lose query and user | Sample IDs in paths; secrets under other names |
 | DoS | Local tool | N/A |
 | Elevation | Normal user-level install | Host compromise |
 

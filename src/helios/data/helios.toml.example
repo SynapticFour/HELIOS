@@ -5,12 +5,17 @@
 audit_db = "~/.helios/helios.db"
 cache_dir = "~/.helios/cache"
 log_level = "INFO"
-# Wrapped pipeline timeout; exceeded commands exit 124 and are not signed.
+# Wrapped pipeline timeout; an exceeded command exits 124 and is recorded as failed.
 command_timeout_seconds = 86400
 
 [helios.checks]
-# Empty list is rejected. Name every check that should run.
-enabled = ["reference_genome", "container_pinning", "mane_transcripts", "vus_rate", "crypt4gh_output", "ferrum_wes_outputs"]
+# "general": is the record complete, are the containers pinned. For any workflow.
+# "human-genetics": also GRCh38, MANE transcripts and the VUS rate.
+profile = "general"
+# Or name single checks. This replaces the profile. An empty list is rejected.
+# enabled = ["run_record", "container_pinning", "crypt4gh_output", "ferrum_wes_outputs"]
+# A run that names no container fails when true, and is only noted when false.
+containers_required = false
 reference_genome_required = "GRCh38"
 mane_pass_threshold = 0.90
 mane_warn_threshold = 0.50

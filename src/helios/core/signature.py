@@ -29,6 +29,7 @@ class AuditSignature(BaseModel):
     public_key_fingerprint: str
     signature_b64: str
     signed_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    # In schema 2 the same time stands in the record itself, where the seal covers it.
     # Embedded SPKI PEM is display-only; verification uses the trust store.
     public_key_pem: str | None = None
 
@@ -102,6 +103,20 @@ def public_key_fingerprint(public_key: Ed25519PublicKey) -> str:
         format=serialization.PublicFormat.Raw,
     )
     return hashlib.sha256(raw).hexdigest()
+
+
+def embedded_key_matches(signature: AuditSignature) -> bool:
+    """True if the embedded PEM is absent or is the key that the fingerprint names."""
+    if signature.public_key_pem is None:
+        return True
+    try:
+        key = serialization.load_pem_public_key(signature.public_key_pem.encode("utf-8"))
+    except (ValueError, UnsupportedAlgorithm):
+        return False
+    return (
+        isinstance(key, Ed25519PublicKey)
+        and public_key_fingerprint(key) == signature.public_key_fingerprint
+    )
 
 
 def _public_key_pem(public_key: Ed25519PublicKey) -> str:

@@ -2,9 +2,9 @@
 
 HELIOS seals a copy of an access log and the reports of analysis runs. Open the signed file and check the seal. If it matches, this is the report that was signed.
 
-It writes a signed check trail for a pipeline whose export is already a file on disk. `helios run -- <command>` and `helios snakemake-wrap` can start the pipeline command you pass them and write the trail when it ends. They do not schedule or manage it.
+It writes a signed record of a pipeline run: which data, which workflow, which engine and containers, which results, and what it could not find out. `helios run -- <command>` and `helios snakemake-wrap` can start the pipeline command you pass them and write the trail when it ends. They do not schedule or manage it.
 
-For someone who already has that export and wants the signature and the tamper check.
+For someone who has to show later how a result came about.
 
 **Status: Early use.** Registry: HELIOS-MATURITY-001. Early use is the public label for the stage the claim calls early access. It is not a certification.
 
@@ -16,17 +16,20 @@ Conformance of a running HTTP API stays in [Helix](https://github.com/SynapticFo
 
 ## What it does
 
-- It reads export JSON from disk and writes a signed check trail. It does not call other product APIs and it does not orchestrate them. Registry: TOOL-HELIOS-USE-001.
+- `helios run` reads what Nextflow, Snakemake or miniwdl left on disk and seals it. `helios ferrum <run-id>` does the same for a finished run in Ferrum, over its API, and changes nothing there. HELIOS orchestrates none of them.
+- A record says what is missing. Without inputs, workflow or results it fails its own check.
 - `make prove` signs a fixture chain and rejects a tampered chain. No Nextflow and no network. Registry: TOOL-HELIOS-STATUS-001.
 - `helios verify <report.json> --keys <dir>` checks a report you were sent, without running HELIOS yourself. It verifies against the keys you trust, never against a key carried inside the report, and says plainly what a held signature does and does not prove. Free, like the rest of HELIOS: a signature nobody outside can check is a claim, not evidence.
+- `helios report <run-id> --format rocrate` writes a Workflow Run RO-Crate, the open format that Galaxy and Nextflow's nf-prov write too.
 - The package name is `helios-audit`. `pyproject.toml` and PyPI are `0.1.4`. Later changes on the default branch are in `CHANGELOG.md` under "Unreleased".
 
 ## Limits
 
 - Early use is not general availability and not a certificate. Registry: HELIOS-MATURITY-001.
-- The file it reads is an export already on disk. Registry: TOOL-HELIOS-USE-001.
+- Tried with one small workflow per engine. Clusters and cloud executors were not tried: inputs are found where tasks share a disk.
+- The time of signing is that of your machine. There is no outside time stamp.
 - `make prove` is not a certification. The tests, `make prove` included, run on every pull request and on every push to `main`. Registry: TOOL-HELIOS-STATUS-001.
-- `pip install helios-audit==0.1.5` matches tag `v0.1.5`, not the default branch.
+- `v0.1.5` is not on PyPI: the tag carried version 0.1.4 inside. Install 0.1.4 from PyPI, or from this repository.
 - It does not check that a GA4GH HTTP service conforms. That is Helix and HelixTest.
 - The dashboard (`make up`) is optional and needs `HELIOS_DASHBOARD_API_KEY`.
 

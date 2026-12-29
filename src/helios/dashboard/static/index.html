@@ -177,13 +177,10 @@
           <section class="panel">
             <h2 class="mono">${esc(run.run_id)}</h2>
             <div class="muted">${esc(run.pipeline_name)} · ${esc(run.executor)} · ${esc(new Date(run.start_time).toLocaleString())}</div>
-            <svg width="180" height="180" viewBox="0 0 120 120">
-              <circle cx="60" cy="60" r="44" stroke="#2a3042" stroke-width="10" fill="none"></circle>
-              <circle cx="60" cy="60" r="44" stroke="var(--accent)" stroke-width="10" fill="none"
-                stroke-dasharray="${2.764*score.score} 276.4" transform="rotate(-90 60 60)"></circle>
-              <text x="60" y="55" text-anchor="middle" class="mono" fill="white" font-size="16">${score.grade}</text>
-              <text x="60" y="74" text-anchor="middle" class="mono" fill="#9aa7bd" font-size="10">${score.score == null ? "n/a" : score.score}</text>
-            </svg>
+            <div class="muted">State: ${esc(run.run_state || "not recorded")}${run.engine ? ` · ${esc(run.engine.name)} ${esc(run.engine.version || "")}` : ""}${run.platform ? ` · ${esc(run.platform.name)} ${esc(run.platform.version || "")}` : ""}</div>
+            <div class="muted">Workflow: ${run.workflow ? esc(run.workflow.source || run.workflow.main_file || run.workflow.name || "") + (run.workflow.commit ? ` · <span class="mono">${esc(run.workflow.commit.slice(0, 12))}</span>` : "") : "not recorded"}</div>
+            <div>${score.passed} passed · ${score.warned} warned · ${score.failed} failed</div>
+            ${(run.gaps || []).map(g => `<div class="muted">Not in the record: ${esc(g.what)}. ${esc(g.detail)}</div>`).join("")}
           </section>
           <section class="panel">
             <div class="tabs row">

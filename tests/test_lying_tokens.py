@@ -224,18 +224,25 @@ def test_broken_key_or_signature_is_not_an_exception(tmp_path: Path) -> None:
     assert not record.model_copy(update={"signature": bad}).verify_signature(tmp_path)
 
 
-def test_failed_nextflow_run_is_not_signed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    saved: list[object] = []
-    monkeypatch.setattr(nextflow_plugin, "persist_record", lambda *a, **k: saved.append(a))
+def test_failed_nextflow_run_is_recorded_as_failed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saved: list[AuditRecord] = []
+    monkeypatch.setattr(
+        "helios.integrations.local_run.persist_record",
+        lambda record, *a, **k: saved.append(record) or record,
+    )
     session = SimpleNamespace(workDir=str(tmp_path), outputDir=str(tmp_path), params={})
     nextflow_plugin.onFlowCreate(session)
     nextflow_plugin.onFlowError(session, RuntimeError("boom"))
     nextflow_plugin.onFlowComplete(session)
-    assert not saved
+    assert [record.run_state for record in saved] == ["failed"]
+    assert saved[0].parameters["error"] == "boom"
+    assert overall_status(saved[0].checks) == "fail"
     nextflow_plugin.onFlowError(session, RuntimeError("late"))
     nextflow_plugin.onFlowCreate(session)
     nextflow_plugin.onFlowComplete(session)
-    assert len(saved) == 1
+    assert [record.run_state for record in saved] == ["failed", "complete"]
 
 
 def test_run_list_says_when_the_scan_stopped_early(

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import base64
+from datetime import UTC, datetime
 from pathlib import Path
 
+from helios import __version__
 from helios.core.audit_record import AuditRecord
 from helios.core.signature import (
     AuditSignature,
@@ -21,9 +23,12 @@ _public_fingerprint = public_key_fingerprint
 
 
 def sign_record(record: AuditRecord, private_key_path: Path) -> AuditRecord:
-    """Sign canonical record JSON and return a new immutable record."""
+    """Seal the record and return a new one. Time and HELIOS version go under the seal."""
     private_key = load_private_key(private_key_path)
     public_key = private_key.public_key()
+    signed_at = datetime.now(UTC)
+    if not record.is_schema_1:
+        record = record.model_copy(update={"signed_at": signed_at, "helios_version": __version__})
     payload = record.canonical_json().encode("utf-8")
     signature = private_key.sign(payload)
     signature_b64 = base64.b64encode(signature).decode("utf-8")
@@ -35,6 +40,7 @@ def sign_record(record: AuditRecord, private_key_path: Path) -> AuditRecord:
                 algorithm="Ed25519",
                 public_key_fingerprint=fingerprint,
                 signature_b64=signature_b64,
+                signed_at=signed_at,
                 public_key_pem=_public_key_pem(public_key),
             )
         }
