@@ -13,26 +13,38 @@ from pydantic_settings import (
 
 from helios.core.signature import default_key_dir
 
+CHECK_PROFILES: dict[str, tuple[str, ...]] = {
+    # True for any workflow: what ran on what, and with which software.
+    "general": ("run_record", "container_pinning"),
+    # Human variant calling: expects a GRCh38 alignment and annotated variants as well.
+    "human-genetics": (
+        "run_record",
+        "container_pinning",
+        "reference_genome",
+        "mane_transcripts",
+        "vus_rate",
+    ),
+}
+
 
 class ChecksConfig(BaseModel):
     """Configuration for compliance checks."""
 
-    enabled: list[str] = Field(
-        default_factory=lambda: [
-            "reference_genome",
-            "container_pinning",
-            "mane_transcripts",
-            "vus_rate",
-            "crypt4gh_output",
-            "ferrum_wes_outputs",
-        ]
-    )
+    # Which set of checks runs. ``enabled`` names single ones instead.
+    profile: Literal["general", "human-genetics"] = "general"
+    enabled: list[str] | None = None
     reference_genome_required: str = "GRCh38"
     mane_pass_threshold: float = 0.90
     mane_warn_threshold: float = 0.50
     container_digest_required: bool = True
+    # True: a run that names no container fails.
+    containers_required: bool = False
     vus_warn_threshold: float = 0.40
     vus_fail_threshold: float = 0.70
+
+    def resolved(self) -> list[str]:
+        """The names in ``enabled``, or those of the profile."""
+        return list(CHECK_PROFILES[self.profile] if self.enabled is None else self.enabled)
 
 
 class ExportConfig(BaseModel):

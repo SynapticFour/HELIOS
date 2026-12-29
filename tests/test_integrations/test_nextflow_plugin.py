@@ -35,7 +35,7 @@ def test_plugin_hooks_generate_audit(tmp_path: Path, monkeypatch) -> None:
         saved.append(record)
         return record
 
-    monkeypatch.setattr(nextflow_plugin, "persist_record", _persist)
+    monkeypatch.setattr("helios.integrations.local_run.persist_record", _persist)
     session = _Session(str(work_dir), str(out_dir), {"outdir": str(out_dir)})
     nextflow_plugin.onFlowCreate(session)
     nextflow_plugin.onFlowComplete(session)

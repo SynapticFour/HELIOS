@@ -23,4 +23,9 @@ else
   echo "verify-release: pip-audit not installed; skipped (pip install pip-audit)"
 fi
 
-echo "verify-release: OK"
+version="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)"
+if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+  echo "verify-release: tag v$version exists already. Raise the version first." >&2
+  exit 1
+fi
+echo "verify-release: OK, tag this commit as v$version"

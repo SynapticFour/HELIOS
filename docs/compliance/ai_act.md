@@ -4,6 +4,7 @@ HELIOS is **not** an AI system under the AI Act. The optional `ai_act_art11_frag
 
 ## What is emitted
 
+- A second file beside the report, `<run-id>.ai-act-fragment`. It is not under the seal, so it is not part of the report.
 - `risk_classification` is always `"unspecified"` unless you change the exporter. HELIOS will not label a pipeline high-risk.
 - `data_governance.training_data_sources` / `validation_data_sources` / `data_quality_measures` are empty unless the operator puts values in pipeline parameters. HELIOS does not invent training-data lineage.
 - `audit_trail_reference` points at the signed `AuditRecord` (run id, payload hash, signer fingerprint).

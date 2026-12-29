@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+A record now says what ran on what. Found by sealing one real run each with Snakemake 9,
+Nextflow 25.10 and Ferrum 0.5.19. Reasons: [ADR 0004](docs/decisions/0004-complete-run-record.md).
+**New record format (schema 2.0): raise the version to 0.2.0.** Old reports stay valid.
+
+### Security
+
+- **The time of signing was not under the seal.** `signed_at` could be changed in a report and `helios verify` still accepted it. It now stands in the record itself. For old reports `verify` says that their time is not protected.
+- **A line added to a report did not break the seal.** Unknown fields were dropped before checking. The seal is now checked over the file as it is, in `verify`, `publish-report` and the dashboard import. A name that occurs twice is refused.
+- The embedded public key has to be the one that the fingerprint names.
+- Secrets in command lines, parameters and addresses are masked before they reach the record.
+
+### Added
+
+- **Inputs, workflow and engine in every record.** Nextflow and Snakemake records named neither the input files nor the workflow. Now: input files, workflow files with repository and commit, engine version, run state and exit code.
+- **`gaps`:** what the record does not say, and why. `RUN-RECORD-001` fails without inputs, workflow or results.
+- **`helios ferrum <run-id>`** seals a finished Ferrum run and compares what the engine read with the checksums Ferrum has registered.
+- **miniwdl:** `helios run -p miniwdl --work-dir <run folder>`.
+- `helios verify --files` compares the files that a report names. `helios validate` always does.
+- `checks.profile` and `checks.containers_required`.
+
+### Changed
+
+- **Failed runs are recorded and sealed as failed.** They left no trace before. `publish-report` refuses them.
+- **Default checks fit any workflow.** GRCh38, MANE and VUS run with `checks.profile = "human-genetics"` or when named in `checks.enabled`. A config file that names its checks behaves as before.
+- **A run without containers no longer fails `SEC-CONTAINER-001`,** it is skipped, and `RUN-RECORD-001` warns. `checks.containers_required = true` brings the failure back.
+- No letter grade in terminal, PDF and dashboard. The API still returns it.
+- **RO-Crate export follows Workflow Run Crate 0.5** and holds the main workflow file. The mapping of checks to ISO pages is gone, and so is the PDF table that listed ISO 15189 as covered without a check for it.
+- The AI Act fragment goes into its own file. It was in the report without being sealed.
+- Logs, traces and settings moved from `input_files` to `configuration_files`.
+
+### Fixed
+
+- **Snakemake 9 metadata was misread.** Its files are JSON without the ending; rule names, inputs and containers were lost.
+- Nextflow: containers are found without a container column in the trace, traces in the results folder are found, and the engine version is read.
+- `snakemake-wrap` said "Snakemake exited with code 1" when only a check had failed, and wrote no report file.
+- **A tag that does not match the version stops the release.** `v0.1.5` carried 0.1.4 inside and never reached PyPI.
+
 ## [0.1.5] - 2026-12-26
 
 ### Changed

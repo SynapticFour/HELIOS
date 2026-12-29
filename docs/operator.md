@@ -1,6 +1,6 @@
 # Operator reference
 
-How to run HELIOS so the output is actually evidence: fail-closed checks, a trust store, and non-zero exits on failure. Architecture: [ARCHITECTURE.md](ARCHITECTURE.md). Decisions: [0001](decisions/0001-fail-closed-evidence.md), [0002](decisions/0002-trust-store.md), [0003](decisions/0003-static-signed-report.md).
+How to run HELIOS so the output is actually evidence: fail-closed checks, a trust store, and non-zero exits on failure. Architecture: [ARCHITECTURE.md](ARCHITECTURE.md). Decisions: [0001](decisions/0001-fail-closed-evidence.md), [0002](decisions/0002-trust-store.md), [0003](decisions/0003-static-signed-report.md), [0004](decisions/0004-complete-run-record.md).
 
 HELIOS is **not** a certification.
 
@@ -32,6 +32,7 @@ Verification **never** trusts the PEM embedded in a report. It loads `*.pub` fro
 |---|---|
 | `HELIOS_KEY_PASSPHRASE` | Encrypts/decrypts the Ed25519 private key |
 | `HELIOS_KEY_DIR` | Directory for `helios key`, and default for `signing_key` and `trusted_keys_dir`. Values set in `helios.toml` win |
+| `FERRUM_URL`, `FERRUM_TOKEN` | Address and access token for `helios ferrum`. The token is not written into the record |
 | `HELIOS_DASHBOARD_API_KEY` | Required for `helios serve` / `make up` |
 | `HELIOS_DASHBOARD__API_KEY` | Nested alias (prefer the name above) |
 | `HELIOS_*` | Any setting in `helios.toml` (nested with `__`, e.g. `HELIOS_CHECKS__CONTAINER_DIGEST_REQUIRED=false`) |
@@ -40,7 +41,7 @@ Verification **never** trusts the PEM embedded in a report. It loads `*.pub` fro
 
 ## `helios.toml`
 
-`helios init` copies [helios.toml.example](../helios.toml.example). Empty `checks.enabled` is an error — name the checks to run.
+`helios init` copies [helios.toml.example](../helios.toml.example). An empty `checks.enabled` list is an error.
 
 | Key | Default | Notes |
 |---|---|---|
@@ -48,23 +49,50 @@ Verification **never** trusts the PEM embedded in a report. It loads `*.pub` fro
 | `trusted_keys_dir` | `~/.helios/keys` | `*.pub` trust store |
 | `audit_db` | `~/.helios/helios.db` | SQLite; parent `0700`, file `0600` when chmod works |
 | `command_timeout_seconds` | `86400` | Wrapped pipeline timeout (exit 124) |
-| `checks.enabled` | reference, container, MANE, VUS, crypt4gh, ferrum_wes_outputs | Must be non-empty |
+| `checks.profile` | `general` | `general`: `run_record`, `container_pinning`. `human-genetics`: also `reference_genome`, `mane_transcripts`, `vus_rate` |
+| `checks.enabled` | not set | Names single checks and replaces the profile. `crypt4gh_output` and `ferrum_wes_outputs` are in no profile |
+| `checks.containers_required` | `false` | A run that names no container fails |
 | `checks.container_digest_required` | `true` | Tag without `@sha256:` fails |
 | `checks.vus_warn_threshold` / `vus_fail_threshold` | `0.40` / `0.70` | Fraction, not percent |
 | `export.include_rocrate` | `false` | Also emit RO-Crate beside JSON/PDF |
-| `export.ai_act_fragment` | `false` | Opt-in provenance stub, not Art. 10/11 docs |
+| `export.ai_act_fragment` | `false` | Opt-in stub in a second file, `<run-id>.ai-act-fragment`. Not Art. 10/11 docs, not sealed |
 | `dashboard.allow_delete` | `false` | |
 | `dashboard.max_import_bytes` | `10485760` | Import body limit |
 
 ---
 
+## What a record holds
+
+| Part | Nextflow | Snakemake | miniwdl, and WDL in Ferrum |
+|---|---|---|---|
+| Inputs | files linked into the tasks' folders from outside `work/`, files named by parameters | back from the results through Snakemake's metadata to files that no rule wrote | files named by the calls, downloaded ones too |
+| Workflow | `*.nf`, `*.config`, `bin/`, `templates/`, git commit | Snakefile, `*.smk`, `rules/`, `scripts/`, `envs/`, `config/`, git commit | the `.wdl` files miniwdl kept |
+| Engine version | `.nextflow.log` | log of the run, or `snakemake --version` | `workflow.log` |
+| Containers | trace, or each task's `.command.run` | metadata. Conda environments: hash of the definition | `task.log`, with the digest that was used if Docker ran it |
+
+What was not found stands under `gaps`, with the reason. Files are named with path, size and SHA-256. All inputs are read once for that, which takes time with large ones.
+
+Values of options and parameters whose name contains token, password, secret, credential or `api_key` are masked. Addresses lose user, password, query and fragment. Do not pass secrets under other names.
+
+### Ferrum
+
+```bash
+export FERRUM_URL=https://ferrum.example.org FERRUM_TOKEN=...
+helios ferrum <run-id>
+```
+
+It asks Ferrum for the finished run, the origin graph and the checksums of its data. It starts and changes nothing. Run it on Ferrum's machine and the files in the run's folder are hashed as well, containers and engine version are read, and an input that differs from the checksum Ferrum has registered fails the record. From elsewhere, use `--workflow-file` for a local copy of the workflow.
+
+---
+
 ## Checks (fail-closed)
 
-If a check cannot prove the named property, it **fails or skips**. Skip and info are excluded from the score. Nothing scored → grade `N/A`, score `null`, never 100.
+If a check cannot prove the named property, it **fails or skips**. Skip and info are excluded from the score. Nothing scored → score `null`, never 100.
 
 | ID | Passes only when |
 |---|---|
-| `SEC-CONTAINER-001` | At least one container ref, all with a full `@sha256:` digest (default). Reads `*.nf`, `*.smk`, `*.config` and `Snakefile` at any depth, except `work/` and hidden folders |
+| `RUN-RECORD-001` | The run finished, and inputs, workflow, engine version, software and results are named. Failed run, or no inputs, workflow or results → fail. Other gaps → warn |
+| `SEC-CONTAINER-001` | At least one container ref, all with a full `@sha256:` digest (default). Reads `*.nf`, `*.smk`, `*.config` and `Snakefile` at any depth, except `work/` and hidden folders. No container → skip, or fail with `containers_required` |
 | `GA4GH-CRYPT-001` | Genomic outputs start with Crypt4GH magic bytes (suffix ignored) |
 | `CLIN-VUS-001` | Rate among variants with one of the five ACMG classes. Conflicting and `not_provided` entries are reported as `excluded`, not counted. No data → skip |
 | `GA4GH-REF-001` | In every BAM/CRAM, the `M5` of chr1/chr22 is a known sequence of the required assembly (`GRCh38` or `GRCh37`). File names and URLs do not count. No `M5` or no artifact → fail |
@@ -72,7 +100,7 @@ If a check cannot prove the named property, it **fails or skips**. Skip and info
 | `CLIN-ACCESS-001` | Solum `solum-audit-helios-chain-v1` hash chain verifies **and** ≥1 clinical-plane event |
 | `GA4GH-WES-DRS-001` | Ferrum WES outputs are DRS ids, named in `ferrum_wes_outputs`, `wes_output_drs_ids`, `output_drs_uris` or `wes_outputs`. A `drs://` URI elsewhere counts as an input. No WES context → skip. Local files alone fail when WES is claimed |
 
-`helios run` and `helios validate` exit **1** if any enabled check fails. Failed wrapped Nextflow/Snakemake commands are **not** signed.
+`helios run`, `helios ferrum` and `helios validate` exit **1** if any enabled check fails. A failed pipeline gets a sealed record with `run_state: failed`, and HELIOS exits with the pipeline's own code.
 
 ---
 
@@ -80,13 +108,15 @@ If a check cannot prove the named property, it **fails or skips**. Skip and info
 
 | Command | Behavior |
 |---|---|
-| `helios run` | Wrap optional command, audit, sign, export. Exit 1 on check fail |
-| `helios validate <run-id>` | Verify signature against the trust store, re-run checks on stored paths. Exit 1 on bad sig or check fail |
+| `helios run -p nextflow\|snakemake\|miniwdl` | Wrap optional command, audit, sign, export. Exit 1 on check fail. For miniwdl, `--work-dir` is the run's folder |
+| `helios ferrum <run-id>` | Seal a finished Ferrum run |
+| `helios verify <file>` | Check a report you received. `--files` also compares the files it names |
+| `helios validate <run-id>` | Verify signature against the trust store, re-run checks on stored paths, compare the files. Exit 1 on bad sig, check fail or changed file |
 | `helios key generate` | Requires passphrase or `--allow-unencrypted` |
 | `helios config print` | Effective config with secrets redacted |
 | `helios solum-audit --export …` | CLIN-ACCESS-001 + sign; `--output-dir` overrides the report directory; exit 1 on check fail writes no signature |
-| `helios publish-report` | Opt-in copy of the newest signed report into a static directory. Unsigned, untrusted, or API-key-bearing files are refused. Does not open `/api/v1` |
-| `helios snakemake-wrap -- …` | Audits **only** if Snakemake exits 0 |
+| `helios publish-report` | Opt-in copy of the newest signed report into a static directory. Reports about failed runs, unsigned, untrusted, or API-key-bearing files are refused. Does not open `/api/v1` |
+| `helios snakemake-wrap -- …` | Runs Snakemake, then the same as `helios run -p snakemake` |
 | `helios serve` | Requires `HELIOS_DASHBOARD_API_KEY`. Compose publishes `127.0.0.1:8765` |
 
 ---

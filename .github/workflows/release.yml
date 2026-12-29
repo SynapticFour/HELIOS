@@ -50,6 +50,7 @@ jobs:
       - name: Verify package metadata
         run: |
           python - <<'PY'
+          import os
           import pathlib
           import tomllib
           data = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))
@@ -57,6 +58,10 @@ jobs:
           version = data["project"]["version"]
           assert name == "helios-audit", name
           print(f"Publishing {name}=={version}")
+          # v0.1.5 was tagged with version 0.1.4 inside. PyPI had that version already,
+          # skip-existing hid it, and 0.1.5 never came out.
+          tag = os.environ["GITHUB_REF_NAME"]
+          assert tag == f"v{version}", f"tag {tag} does not match version {version}"
           init = pathlib.Path("src/helios/__init__.py").read_text(encoding="utf-8")
           assert f'__version__ = "{version}"' in init, "pyproject version must match helios.__version__"
           PY

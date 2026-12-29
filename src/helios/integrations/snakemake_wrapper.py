@@ -4,49 +4,47 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
-from helios.checks import CheckRegistry
-from helios.config import load_config
+from helios.config import HeliosSettings, load_config
 from helios.core.audit_record import AuditRecord
-from helios.core.persist import hash_files, persist_record
-from helios.integrations.snakemake import SnakemakeRunParser
+from helios.integrations.local_run import record_run
+
+
+def wrap_snakemake(
+    command: list[str],
+    work_dir: Path,
+    output_dir: Path,
+    settings: HeliosSettings | None = None,
+) -> tuple[int, AuditRecord]:
+    """Run Snakemake and store a record. Returns Snakemake's own exit code and the record."""
+    settings = settings or load_config()
+    started = datetime.now(UTC)
+    try:
+        code = subprocess.run(
+            command, cwd=work_dir, timeout=settings.command_timeout_seconds, check=False
+        ).returncode
+    except subprocess.TimeoutExpired:
+        code = 124
+    record = record_run(
+        "snakemake",
+        work_dir,
+        output_dir,
+        settings,
+        start_time=started,
+        command=command,
+        exit_code=code,
+    )
+    return code, record
 
 
 def run_wrapped_snakemake(command: list[str], work_dir: Path, output_dir: Path) -> int:
-    """Execute Snakemake command and persist a HELIOS audit record on success."""
-    settings = load_config()
-    try:
-        process = subprocess.run(
-            command,
-            cwd=work_dir,
-            timeout=settings.command_timeout_seconds,
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        return 124
-    if process.returncode != 0:
-        return process.returncode
-    parser = SnakemakeRunParser(snakemake_dir=work_dir, output_dir=output_dir)
-    context = parser.build_run_context()
-    registry = CheckRegistry()
-    enabled = registry.resolve_enabled(settings.checks.enabled)
-    checks = registry.run_all(context, enabled=enabled, settings=settings)
-    record = AuditRecord(
-        pipeline_name=context.pipeline_name,
-        executor="snakemake",
-        containers=parser.get_containers(),
-        parameters={"wrapped_command": command},
-        checks=checks,
-        input_files=hash_files([]),
-        output_files=hash_files(context.artifacts),
-        work_dir=str(work_dir),
-        output_dir=str(output_dir),
-    )
-    persist_record(record, settings, sign=True)
-    if any(check.status == "fail" for check in checks):
-        return 1
-    return 0
+    """Snakemake's exit code, or 1 if it succeeded and a check failed."""
+    code, record = wrap_snakemake(command, work_dir, output_dir)
+    if code:
+        return code
+    return 1 if any(check.status == "fail" for check in record.checks) else 0
 
 
 def main() -> None:

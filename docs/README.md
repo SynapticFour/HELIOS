@@ -43,6 +43,7 @@ HELIOS seals a copy of an access log and the reports of analysis runs. It writes
 | [decisions/0001-fail-closed-evidence.md](decisions/0001-fail-closed-evidence.md) | ADR 0001 — Fail-closed evidence |
 | [decisions/0002-trust-store.md](decisions/0002-trust-store.md) | ADR 0002 — Trust-store signatures |
 | [decisions/0003-static-signed-report.md](decisions/0003-static-signed-report.md) | ADR 0003 — Static copy of a signed report |
+| [decisions/0004-complete-run-record.md](decisions/0004-complete-run-record.md) | ADR 0004 — A record says what ran on what |
 | [decisions/README.md](decisions/README.md) | Architecture Decision Records |
 | [README.md](README.md) | This index. |
 

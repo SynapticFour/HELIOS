@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Res
 
 from helios.checks import get_check_registry, overall_status
 from helios.config import HeliosSettings
-from helios.core.audit_record import AuditRecord
+from helios.core.audit_record import AuditRecord, read_report, report_seal_holds
 from helios.core.storage import AuditStorage
 from helios.dashboard.deps import get_settings, get_storage
 from helios.dashboard.models import DeleteResponse, RunImportResponse, RunListItem
@@ -32,7 +32,7 @@ def _item_for_record(record: AuditRecord) -> RunListItem:
         executor=record.executor,
         start_time=record.start_time.isoformat(),
         score=computed.score,
-        status=overall_status(record.checks),
+        status="fail" if record.run_state == "failed" else overall_status(record.checks),
     )
 
 
@@ -133,14 +133,17 @@ async def import_run(
             status_code=413,
             detail=f"Import exceeds max_import_bytes ({max_bytes}).",
         )
-    record = AuditRecord.model_validate_json(raw)
+    try:
+        record, payload = read_report(raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Not a HELIOS report.") from exc
     if record.signature is None:
         if not allow_unsigned:
             raise HTTPException(
                 status_code=400,
                 detail="Unsigned audit records require allow_unsigned=true.",
             )
-    elif not record.verify_signature(trusted_keys_dir=settings.trusted_keys_dir):
+    elif not report_seal_holds(record, payload, trusted_keys_dir=settings.trusted_keys_dir):
         raise HTTPException(
             status_code=400,
             detail="Audit record signature is invalid or the signer is not trusted.",

@@ -1,0 +1,75 @@
+{
+  "run_id": "f24a7a52-98ad-4bf8-bd97-73e3a572ac71",
+  "pipeline_name": "snakemake-pipeline",
+  "pipeline_version": null,
+  "executor": "snakemake",
+  "start_time": "2026-12-29T08:40:22.510757Z",
+  "end_time": "2026-12-29T08:40:24.386207Z",
+  "input_files": [],
+  "output_files": [
+    {
+      "path": "results/out.txt",
+      "sha256": "fc9fc4ff939254f142b664a8874dcf98103b1864e924d44591f595e012369adb",
+      "size_bytes": 7
+    }
+  ],
+  "containers": [],
+  "parameters": {},
+  "checks": [
+    {
+      "check_id": "CLIN-VUS-001",
+      "status": "skip",
+      "message": "No classified variants available for VUS reporting metric.",
+      "evidence": {
+        "total_classified": 0,
+        "vus_count": 0,
+        "vus_percentage": null,
+        "histogram": {},
+        "excluded": {}
+      }
+    },
+    {
+      "check_id": "GA4GH-CRYPT-001",
+      "status": "skip",
+      "message": "No DRS inputs and no Crypt4GH files detected (not applicable).",
+      "evidence": {}
+    },
+    {
+      "check_id": "GA4GH-MANE-001",
+      "status": "warn",
+      "message": "No VCF artifacts available for MANE transcript check.",
+      "evidence": {}
+    },
+    {
+      "check_id": "GA4GH-REF-001",
+      "status": "fail",
+      "message": "No BAM/CRAM artifact found for reference validation.",
+      "evidence": {}
+    },
+    {
+      "check_id": "GA4GH-WES-DRS-001",
+      "status": "skip",
+      "message": "No Ferrum WES context and no DRS output ids (not applicable).",
+      "evidence": {}
+    },
+    {
+      "check_id": "SEC-CONTAINER-001",
+      "status": "fail",
+      "message": "No container definitions found; cannot attest pinning.",
+      "evidence": {
+        "containers_scanned": "0"
+      }
+    }
+  ],
+  "reference_genome": null,
+  "signature": {
+    "algorithm": "Ed25519",
+    "public_key_fingerprint": "733b9b22c67209398d6bc53c94b135e7da120072ce0fbc281caf7471fb01341c",
+    "signature_b64": "Nd9J8CZgJb8vix8ymY0UJvA0t3sqSfTRZtb2vNNSK7KoL0oko1VVMPUXYQufczSGmqMQkGdRTIpSMnYaf5mKCw==",
+    "signed_at": "2026-12-29T08:40:24.388369Z",
+    "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAkYxXISUTZai5H0xAiDxy2PiM4vqUdrbe4AgIiusd1p8=\n-----END PUBLIC KEY-----\n"
+  },
+  "schema_version": "1.1",
+  "work_dir": ".",
+  "output_dir": "results"
+}

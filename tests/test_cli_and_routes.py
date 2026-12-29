@@ -45,14 +45,20 @@ def test_cli_streaming_command(monkeypatch, tmp_path: Path) -> None:
     assert _run_streaming_command(["echo", "x"], tmp_path) == 0
 
 
-def test_cli_snakemake_wrap_paths(monkeypatch) -> None:
+def test_cli_snakemake_wrap_paths(tmp_path: Path, monkeypatch) -> None:
     runner = CliRunner()
     missing = runner.invoke(app, ["snakemake-wrap"])
     assert missing.exit_code != 0
 
-    monkeypatch.setattr("helios.cli.run_wrapped_snakemake", lambda *a, **k: 0)
+    monkeypatch.chdir(tmp_path)
+    record = AuditRecord(pipeline_name="x", run_state="complete")
+    monkeypatch.setattr("helios.cli.wrap_snakemake", lambda *a, **k: (0, record))
     ok = runner.invoke(app, ["snakemake-wrap", "--", "snakemake", "--cores", "1"])
     assert ok.exit_code == 0
+    failed = AuditRecord(pipeline_name="x", run_state="failed", exit_code=3)
+    monkeypatch.setattr("helios.cli.wrap_snakemake", lambda *a, **k: (3, failed))
+    result = runner.invoke(app, ["snakemake-wrap", "--", "snakemake"])
+    assert result.exit_code == 3 and "exited with code 3" in result.output
 
 
 def test_runs_routes_filters_and_delete(tmp_path: Path) -> None:

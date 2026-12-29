@@ -22,6 +22,6 @@ That is HELIOS as a product. Optional joins:
 |----------|------|
 | A Nextflow/Snakemake work dir | `helios run --pipeline nextflow …` |
 | A Solum sidecar export | `helios solum-audit --export file.json` |
-| Ferrum WES artefacts | Hash them as `helios run` inputs — HELIOS does not call Ferrum APIs |
+| A finished Ferrum run | `helios ferrum <run-id> --url …` |
 
 HELIOS is Apache-2.0. Install with `pip install helios-audit==0.1.4` ([helios-audit 0.1.4](https://pypi.org/project/helios-audit/0.1.4/); [RELEASING.md](../RELEASING.md)). PyPI 0.1.4 matches git tag `v0.1.4`. Later changes on the default branch are in `CHANGELOG.md` under "Unreleased". Results are technical evidence, not certification.

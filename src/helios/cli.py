@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import queue
@@ -18,7 +19,6 @@ from uuid import UUID
 
 import typer
 import uvicorn
-from pydantic import ValidationError
 from rich.console import Console
 from rich.live import Live
 from rich.panel import Panel
@@ -27,7 +27,15 @@ from rich.text import Text
 
 from helios.checks import CheckRegistry, get_check_registry, overall_status
 from helios.config import HeliosSettings, load_config
-from helios.core.audit_record import AuditRecord
+from helios.core.audit_record import (
+    UNSEALED_IN_SCHEMA_1,
+    AuditRecord,
+    FileHash,
+    read_report,
+    report_seal_holds,
+)
+from helios.core.audit_run import build_record
+from helios.core.hasher import sha256_file
 from helios.core.persist import SigningRequiredError, hash_files, persist_record
 from helios.core.run_context import RunContext
 from helios.core.signature import default_key_dir
@@ -37,9 +45,9 @@ from helios.dashboard.app import create_app
 from helios.export.json_export import export_json
 from helios.export.pdf_export import export_pdf
 from helios.export.rocrate import export_rocrate
-from helios.integrations.nextflow import NextflowRunParser
-from helios.integrations.snakemake import SnakemakeRunParser
-from helios.integrations.snakemake_wrapper import run_wrapped_snakemake
+from helios.integrations.ferrum import FerrumClient, FerrumError, FerrumRunReader
+from helios.integrations.local_run import ENGINES, record_run
+from helios.integrations.snakemake_wrapper import wrap_snakemake
 
 app = typer.Typer(help="HELIOS genomics pipeline audit and validation CLI.")
 key_app = typer.Typer(help="Manage HELIOS signing keys.")
@@ -66,7 +74,17 @@ def _build_context_from_record(record: AuditRecord) -> RunContext:
     artifacts = [
         Path(file_hash.path) for file_hash in record.output_files if Path(file_hash.path).exists()
     ]
-    return RunContext(
+    context = RunContext(
+        inputs=[Path(item.path) for item in record.input_files],
+        configuration=[Path(item.path) for item in record.configuration_files],
+        workflow=record.workflow,
+        engine=record.engine,
+        platform=record.platform,
+        reported_inputs=record.reported_inputs,
+        reported_outputs=record.reported_outputs,
+        run_state=record.run_state,
+        exit_code=record.exit_code,
+        gaps=list(record.gaps),
         pipeline_name=record.pipeline_name,
         executor=record.executor,
         work_dir=work_dir,
@@ -79,6 +97,98 @@ def _build_context_from_record(record: AuditRecord) -> RunContext:
             for item in record.containers
         ],
     )
+    if record.is_schema_1:
+        context.add_gap("workflow", "HELIOS 0.1.x did not record it.")
+    return context
+
+
+def _changed_files(files: list[FileHash]) -> tuple[list[str], list[str]]:
+    """Compare files on this machine with the record. Returns changed and missing ones."""
+    changed, missing = [], []
+    for item in files:
+        path = Path(item.path)
+        if not path.is_file():
+            missing.append(item.path)
+        elif path.stat().st_size != item.size_bytes or sha256_file(path) != item.sha256:
+            changed.append(item.path)
+    return changed, missing
+
+
+def _some(items: list[str], limit: int = 5) -> str:
+    more = f" and {len(items) - limit} more" if len(items) > limit else ""
+    return ", ".join(items[:limit]) + more
+
+
+def _describe(record: AuditRecord) -> list[tuple[str, str]]:
+    """What ran on what, in a few lines."""
+    if record.is_schema_1:
+        return [("Format", "HELIOS 0.1.x: names neither the workflow nor, mostly, the inputs")]
+    rows: list[tuple[str, str]] = [("Run", record.run_state)]
+    if record.run_state == "failed" and record.exit_code is not None:
+        rows[0] = ("Run", f"failed, exit code {record.exit_code}")
+    if workflow := record.workflow:
+        named = [workflow.source or workflow.main_file or workflow.name or "?"]
+        if workflow.version:
+            named.append(f"version {workflow.version}")
+        if workflow.commit:
+            changed = ", with changes on top" if workflow.modified else ""
+            named.append(f"commit {workflow.commit[:12]}{changed}")
+        named.append(f"{len(workflow.files)} file(s) hashed")
+        rows.append(("Workflow", ", ".join(named)))
+    softwares = [
+        f"{item.name} {item.version or '(version not known)'}"
+        for item in (record.engine, record.platform)
+        if item is not None
+    ]
+    if softwares:
+        rows.append(("Run by", ", ".join(softwares)))
+    for label, measured, reported in (
+        ("Inputs", record.input_files, record.reported_inputs),
+        ("Results", record.output_files, record.reported_outputs),
+    ):
+        text = f"{len(measured)} hashed by HELIOS"
+        if reported:
+            text += f", {len(reported)} with the checksum that {reported[0].reported_by} reports"
+        rows.append((label, text))
+    pinned = sum(1 for item in record.containers if item.pinned)
+    rows.append(("Containers", f"{len(record.containers)}, {pinned} of them with digest"))
+    if record.signed_at:
+        rows.append(("Sealed", record.signed_at.isoformat(timespec="seconds")))
+    rows.extend((f"Not in the record: {gap.what}", gap.detail) for gap in record.gaps)
+    return rows
+
+
+def _print_description(record: AuditRecord) -> None:
+    table = Table(show_header=False, box=None, pad_edge=False)
+    table.add_column(style="bold", no_wrap=True)
+    table.add_column()
+    for name, value in _describe(record):
+        table.add_row(name, Text(value))
+    console.print(table)
+
+
+def _finish(record: AuditRecord, settings: HeliosSettings, export_format: str | None) -> None:
+    """Write the report, say what is in it. Exits 1 if the run or a check failed."""
+    report_path = _export_record(record, export_format or settings.export.default_format, settings)
+    counts = {
+        status: sum(1 for check in record.checks if check.status == status)
+        for status in ("pass", "warn", "fail", "skip")
+    }
+    _print_description(record)
+    for check in record.checks:
+        if check.status in ("warn", "fail"):
+            console.print(Text(f"{check.check_id} {check.status}: {check.message}"))
+    console.print(
+        Panel(
+            f"Report: {report_path}\n"
+            f"Checks: {counts['pass']} passed, {counts['warn']} warned, "
+            f"{counts['fail']} failed, {counts['skip']} not applicable",
+            title=f"HELIOS record {record.run_id}",
+            border_style="yellow" if counts["fail"] or counts["warn"] else "green",
+        )
+    )
+    if counts["fail"] or record.run_state == "failed":
+        raise typer.Exit(code=1)
 
 
 @app.command()
@@ -112,88 +222,87 @@ def run(
     logging.basicConfig(level=settings.log_level.upper())
     start_time = datetime.now(UTC)
 
+    if pipeline not in ENGINES:
+        raise typer.BadParameter(f"pipeline must be one of {', '.join(ENGINES)}")
+    return_code: int | None = None
     if command:
         return_code = _run_streaming_command(
             command, work_dir=work_dir, timeout=settings.command_timeout_seconds
         )
-        if return_code != 0:
-            console.print(
-                f"[red]Wrapped command exited with code {return_code}.[/red] "
-                "Check pipeline logs and retry with corrected parameters."
-            )
-            raise typer.Exit(code=return_code)
-
-    extra_inputs: list[Path] = []
-    parser_context: RunContext
-    containers = []
-    if pipeline == "nextflow":
-        nextflow_parser = NextflowRunParser(work_dir=work_dir, output_dir=output_dir)
-        parser_context = nextflow_parser.build_run_context()
-        containers = nextflow_parser.get_containers()
-        extra_inputs.extend(
-            [nextflow_parser.trace_file, nextflow_parser.config_file, nextflow_parser.log_file]
+    try:
+        record = record_run(
+            pipeline,
+            work_dir,
+            output_dir,
+            settings,
+            start_time=start_time,
+            command=command or [],
+            exit_code=return_code,
+            sign=not no_sign,
         )
-    elif pipeline == "snakemake":
-        snakemake_parser = SnakemakeRunParser(snakemake_dir=work_dir, output_dir=output_dir)
-        parser_context = snakemake_parser.build_run_context()
-        containers = snakemake_parser.get_containers()
-    else:
-        raise typer.BadParameter("pipeline must be nextflow or snakemake")
-
-    registry = CheckRegistry()
-    try:
-        enabled_ids = registry.resolve_enabled(settings.checks.enabled)
-    except ValueError as exc:
-        raise typer.BadParameter(str(exc)) from exc
-    checks = registry.run_all(parser_context, enabled=enabled_ids, settings=settings)
-    param_paths = [
-        Path(value) for value in parser_context.parameters.values() if isinstance(value, str)
-    ]
-    input_files = hash_files([*extra_inputs, *param_paths])
-    output_files = hash_files(parser_context.artifacts)
-
-    record = AuditRecord(
-        pipeline_name=parser_context.pipeline_name,
-        pipeline_version=parser_context.metadata.get("pipeline_version"),
-        executor=parser_context.executor,
-        start_time=start_time,
-        end_time=datetime.now(UTC),
-        input_files=input_files,
-        output_files=output_files,
-        containers=containers,
-        parameters=parser_context.parameters,
-        checks=checks,
-        work_dir=str(work_dir),
-        output_dir=str(output_dir),
-    )
-    try:
-        record = persist_record(record, settings, sign=not no_sign)
     except SigningRequiredError as exc:
         console.print(f"[red]{exc}[/red]")
-        raise typer.Exit(code=1) from exc
-    log = logging.LoggerAdapter(logger, {"run_id": str(record.run_id)})
-    log.info("Audit record persisted")
-
-    format_name = export_format or settings.export.default_format
-    report_path = _export_record(record, format_name, settings)
-    score = registry.compute_score(record.checks)
-    summary = Table(title="HELIOS Run Summary")
-    summary.add_column("Run")
-    summary.add_column("Pipeline")
-    summary.add_column("Score")
-    summary.add_column("Grade")
-    summary.add_row(str(record.run_id), record.pipeline_name, str(score.score), score.grade)
-    console.print(summary)
-    console.print(
-        Panel(
-            f"Report: {report_path}\nChecks: {len(record.checks)}\n"
-            f"Passed={score.passed}, Warned={score.warned}, Failed={score.failed}",
-            title="Audit Completed",
-            border_style="green" if score.failed == 0 else "yellow",
+        raise typer.Exit(code=return_code or 1) from exc
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    logging.LoggerAdapter(logger, {"run_id": str(record.run_id)}).info("Audit record persisted")
+    if return_code:
+        console.print(
+            f"[red]The pipeline exited with code {return_code}.[/red] The record says so."
         )
-    )
-    if score.failed:
-        raise typer.Exit(code=1)
+        with contextlib.suppress(typer.Exit):
+            _finish(record, settings, export_format)
+        raise typer.Exit(code=return_code)
+    _finish(record, settings, export_format)
+
+
+@app.command()
+def ferrum(
+    run_id: Annotated[str, typer.Argument(help="Run id that Ferrum gave.")],
+    url: Annotated[
+        str, typer.Option("--url", envvar="FERRUM_URL", help="Address of Ferrum.")
+    ] = "http://127.0.0.1:8080",
+    workflow_file: Annotated[
+        Path | None,
+        typer.Option("--workflow-file", help="Local copy of the workflow, to be hashed."),
+    ] = None,
+    run_dir: Annotated[
+        Path | None,
+        typer.Option("--run-dir", help="The run's folder, if it lies elsewhere here."),
+    ] = None,
+    config: Annotated[Path | None, typer.Option("--config", "-c")] = None,
+    no_sign: Annotated[bool, typer.Option("--no-sign")] = False,
+    export_format: Annotated[str | None, typer.Option("--export")] = None,
+) -> None:
+    """Seal a finished Ferrum run: inputs, workflow, engine, containers and results.
+
+    The access token comes from FERRUM_TOKEN. It is never written into the record.
+    """
+    settings = load_config(_settings_path(config))
+    logging.basicConfig(level=settings.log_level.upper())
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    for path in (workflow_file, run_dir):
+        if path is not None and not path.exists():
+            raise typer.BadParameter(f"not found: {path}")
+    try:
+        enabled = get_check_registry().resolve_enabled(settings.checks.resolved())
+        client = FerrumClient(url, os.environ.get("FERRUM_TOKEN"))
+        run = FerrumRunReader(client, run_id, workflow_file, run_dir).read()
+        record = build_record(
+            run.context,
+            settings,
+            enabled=enabled,
+            containers=run.containers,
+            start_time=run.start_time,
+            end_time=run.end_time,
+        )
+        record = persist_record(record, settings, sign=not no_sign)
+    except (FerrumError, SigningRequiredError) as exc:
+        console.print(Text(str(exc), style="red"))
+        raise typer.Exit(code=1) from exc
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    _finish(record, settings, export_format)
 
 
 @app.command("solum-audit")
@@ -232,11 +341,11 @@ def solum_audit(
         artifacts=[export.resolve()],
     )
     registry = CheckRegistry()
-    enabled_ids = ["CLIN-ACCESS-001"]
-    checks = registry.run_all(context, enabled=enabled_ids, settings=settings)
+    checks = registry.run_all(context, enabled=["CLIN-ACCESS-001"], settings=settings)
     record = AuditRecord(
         pipeline_name=context.pipeline_name,
         executor=context.executor,
+        run_state="complete",
         start_time=start_time,
         end_time=datetime.now(UTC),
         input_files=hash_files([export]),
@@ -265,19 +374,15 @@ def solum_audit(
 
     format_name = export_format or settings.export.default_format
     report_path = _export_record(record, format_name, settings)
-    score = registry.compute_score(record.checks)
     console.print(
         Panel(
             f"Report: {report_path}\n"
             f"CLIN-ACCESS-001: {clin.status if clin else 'missing'} — "
-            f"{clin.message if clin else ''}\n"
-            f"Score={score.score} grade={score.grade}",
+            f"{clin.message if clin else ''}",
             title="Solum clinical evidence",
-            border_style="green" if score.failed == 0 else "red",
+            border_style="green",
         )
     )
-    if clin is not None and clin.status == "fail":
-        raise typer.Exit(code=1)
 
 
 @app.command()
@@ -301,7 +406,7 @@ def validate(run_id: UUID) -> None:
     context = _build_context_from_record(record)
     registry = CheckRegistry()
     try:
-        enabled_ids = registry.resolve_enabled(settings.checks.enabled)
+        enabled_ids = registry.resolve_enabled(settings.checks.resolved())
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
     rerun_results = registry.run_all(context, enabled=enabled_ids, settings=settings)
@@ -320,7 +425,12 @@ def validate(run_id: UUID) -> None:
         f"Re-run summary: {status_counts['pass']} pass, "
         f"{status_counts['warn']} warn, {status_counts['fail']} fail"
     )
-    if status_counts["fail"]:
+    changed, missing = _changed_files([*record.input_files, *record.output_files])
+    if changed:
+        console.print(Text(f"Changed since the record was made: {_some(changed)}", style="red"))
+    if missing:
+        console.print(Text(f"No longer there: {_some(missing)}", style="yellow"))
+    if status_counts["fail"] or changed:
         raise typer.Exit(code=1)
 
 
@@ -334,6 +444,10 @@ def verify(
             help="Directory of trusted *.pub keys. Default: the configured store.",
         ),
     ] = None,
+    files: Annotated[
+        bool,
+        typer.Option("--files", help="Also compare the files that the report names, here."),
+    ] = False,
 ) -> None:
     """Check a report someone sent you, without running HELIOS yourself.
 
@@ -351,8 +465,8 @@ def verify(
     except OSError as exc:
         raise typer.BadParameter(f"Cannot read {report_file}: {exc}") from exc
     try:
-        record = AuditRecord.model_validate_json(payload)
-    except ValidationError as exc:
+        record, raw = read_report(payload)
+    except ValueError as exc:
         console.print(f"[red]{report_file} is not a HELIOS report.[/red]")
         raise typer.Exit(code=2) from exc
 
@@ -362,7 +476,7 @@ def verify(
 
     trusted = keys if keys is not None else load_config(_settings_path(None)).trusted_keys_dir
     fingerprint = record.signature.public_key_fingerprint
-    if not record.verify_signature(trusted_keys_dir=trusted):
+    if not report_seal_holds(record, raw, trusted_keys_dir=trusted):
         console.print(
             f"[red]The signature does not hold.[/red] Either the report changed after it "
             f"was signed, or the key that signed it ({fingerprint}) is not among the keys "
@@ -379,6 +493,26 @@ def verify(
         "key. It does not prove whose key it is: you decided that by putting it in "
         f"{trusted}."
     )
+    _print_description(record)
+    if record.is_schema_1:
+        console.print(
+            "[yellow]This older format does not protect the time of signing"
+            f" ({record.signature.signed_at.isoformat(timespec='seconds')}).[/yellow]"
+        )
+        if UNSEALED_IN_SCHEMA_1 in raw:
+            console.print(f"[yellow]{UNSEALED_IN_SCHEMA_1} is not under the seal.[/yellow]")
+    if files:
+        measured = [*record.input_files, *record.output_files]
+        if record.workflow:
+            measured += record.workflow.files
+        changed, missing = _changed_files(measured)
+        same = len(measured) - len(changed) - len(missing)
+        console.print(
+            Text(f"Files: {same} unchanged, {len(changed)} changed, {len(missing)} not here.")
+        )
+        if changed:
+            console.print(Text(f"Changed: {_some(changed)}", style="red"))
+            raise typer.Exit(code=1)
     failed = [check for check in record.checks if check.status == "fail"]
     if failed:
         console.print(
@@ -466,11 +600,19 @@ def snakemake_wrap(
         raise typer.BadParameter(
             "Provide command after -- e.g. helios snakemake-wrap -- snakemake --cores 4"
         )
-    exit_code = run_wrapped_snakemake(command, work_dir=work_dir, output_dir=output_dir)
-    if exit_code != 0:
-        console.print(f"[red]Snakemake exited with code {exit_code}[/red]")
+    settings = load_config(_settings_path(None))
+    try:
+        exit_code, record = wrap_snakemake(command, work_dir, output_dir, settings)
+    except SigningRequiredError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    if exit_code:
+        console.print(f"[red]Snakemake exited with code {exit_code}.[/red] The record says so.")
+        with contextlib.suppress(typer.Exit):
+            _finish(record, settings, None)
         raise typer.Exit(code=exit_code)
-    console.print("[green]Snakemake wrapped audit complete[/green]")
+    console.print("Snakemake finished without an error.")
+    _finish(record, settings, None)
 
 
 @key_app.command("generate")
@@ -520,7 +662,7 @@ def config_validate(path: Path | None = None) -> None:
     try:
         settings = load_config(str(path) if path else None)
         console.print(f"[green]Configuration valid[/green] (log level: {settings.log_level})")
-    except (ValidationError, FileNotFoundError, OSError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         console.print(f"[red]Configuration invalid:[/red] {exc}")
         raise typer.Exit(code=1) from exc
 
@@ -546,11 +688,13 @@ def select_latest_signed_report(
     if api_key and api_key in text:
         raise PublishRefused("report contains the dashboard API key")
     try:
-        record = AuditRecord.model_validate_json(text)
-    except ValidationError as exc:
+        record, raw = read_report(text)
+    except ValueError as exc:
         raise PublishRefused("report is not a HELIOS audit record") from exc
-    if record.signature is None or not record.verify_signature(trusted_keys_dir=trusted_keys_dir):
+    if not report_seal_holds(record, raw, trusted_keys_dir=trusted_keys_dir):
         raise PublishRefused("unsigned or untrusted report refused")
+    if record.run_state == "failed":
+        raise PublishRefused("the newest report is about a failed run")
     return latest, text
 
 
