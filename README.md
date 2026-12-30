@@ -21,7 +21,7 @@ Conformance of a running HTTP API stays in [Helix](https://github.com/SynapticFo
 - `make prove` signs a fixture chain and rejects a tampered chain. No Nextflow and no network. Registry: TOOL-HELIOS-STATUS-001.
 - `helios verify <report.json> --keys <dir>` checks a report you were sent, without running HELIOS yourself. It verifies against the keys you trust, never against a key carried inside the report, and says plainly what a held signature does and does not prove. Free, like the rest of HELIOS: a signature nobody outside can check is a claim, not evidence.
 - `helios report <run-id> --format rocrate` writes a Workflow Run RO-Crate, the open format that Galaxy and Nextflow's nf-prov write too.
-- The package name is `helios-audit`. `pyproject.toml` and PyPI are `0.1.4`. Later changes on the default branch are in `CHANGELOG.md` under "Unreleased".
+- The package name is `helios-audit`. `pyproject.toml` and PyPI are `0.2.0`, from tag `v0.2.0`. Later changes on the default branch are in `CHANGELOG.md` under "Unreleased".
 
 ## Limits
 
@@ -29,7 +29,7 @@ Conformance of a running HTTP API stays in [Helix](https://github.com/SynapticFo
 - Tried with one small workflow per engine. Clusters and cloud executors were not tried: inputs are found where tasks share a disk.
 - The time of signing is that of your machine. There is no outside time stamp.
 - `make prove` is not a certification. The tests, `make prove` included, run on every pull request and on every push to `main`. Registry: TOOL-HELIOS-STATUS-001.
-- `v0.1.5` is not on PyPI: the tag carried version 0.1.4 inside. Install 0.1.4 from PyPI, or from this repository.
+- `v0.1.5` is not on PyPI and never will be: that tag carried version 0.1.4 inside, and with `skip-existing` the release workflow went green having published nothing. PyPI goes 0.1.4 then 0.2.0. The release workflow now asserts that the tag matches the version, so a release that would ship nothing fails instead of passing.
 - It does not check that a GA4GH HTTP service conforms. That is Helix and HelixTest.
 - The dashboard (`make up`) is optional and needs `HELIOS_DASHBOARD_API_KEY`.
 
