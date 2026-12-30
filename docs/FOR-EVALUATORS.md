@@ -26,7 +26,7 @@ Apache License 2.0 — see [LICENSE](../LICENSE).
 
 | Topic | Status |
 |-------|--------|
-| PyPI equals git HEAD | **At tag v0.1.4.** PyPI `helios-audit` **0.1.4** matches that tag. Later changes on the default branch are in `CHANGELOG.md` under "Unreleased". Install from git for unreleased work. |
+| PyPI equals git HEAD | Only at a release tag. Later changes on the default branch are in `CHANGELOG.md` under "Unreleased". Install from git for unreleased work. |
 | Live Solum HTTP | Not implemented. Solum writes an export file; HELIOS ingests the file. |
 | Large pipelines, clusters, cloud executors | Not tried. Inputs are found where tasks share a disk. |
 | Outside time stamp | Not implemented. The time is that of the signing machine. |
