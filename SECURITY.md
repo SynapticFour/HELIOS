@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Security fixes are provided for the latest published tag (`v0.1.4`). Later changes on the default branch are in `CHANGELOG.md` under "Unreleased".
+Security fixes are provided for the latest published tag. Later changes on the default branch are in `CHANGELOG.md` under "Unreleased".
 
 ## Reporting a Vulnerability
 

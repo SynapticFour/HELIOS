@@ -15,7 +15,7 @@ make prove
 
 You should see `[prove] OK — valid chain signed; tamper rejected` and a non-zero exit recorded for the tampered chain. `make prove` signs a fixture and rejects a tampered one. It does not run Nextflow and it does not use the network. The steps are in [PROVE.md](PROVE.md).
 
-PyPI `helios-audit` 0.1.4 matches git tag `v0.1.4`. Later changes on the default branch are in `CHANGELOG.md` under "Unreleased". `pip install helios-audit==0.1.4` matches the tag, not this commit. The version in `pyproject.toml` is `0.1.4`.
+`pip install helios-audit` installs the newest release, not this commit. Later changes on the default branch are in `CHANGELOG.md` under "Unreleased". The version is in `pyproject.toml`.
 
 ## From the quickstart, after install
 

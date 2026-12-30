@@ -24,4 +24,4 @@ That is HELIOS as a product. Optional joins:
 | A Solum sidecar export | `helios solum-audit --export file.json` |
 | A finished Ferrum run | `helios ferrum <run-id> --url …` |
 
-HELIOS is Apache-2.0. Install with `pip install helios-audit==0.1.4` ([helios-audit 0.1.4](https://pypi.org/project/helios-audit/0.1.4/); [RELEASING.md](../RELEASING.md)). PyPI 0.1.4 matches git tag `v0.1.4`. Later changes on the default branch are in `CHANGELOG.md` under "Unreleased". Results are technical evidence, not certification.
+HELIOS is Apache-2.0. Install with `pip install helios-audit` ([PyPI](https://pypi.org/project/helios-audit/); [RELEASING.md](../RELEASING.md)). Later changes on the default branch are in `CHANGELOG.md` under "Unreleased". Results are technical evidence, not certification.
