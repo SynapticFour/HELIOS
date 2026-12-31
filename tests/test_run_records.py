@@ -401,3 +401,14 @@ def test_human_checks_only_run_when_asked_for(snakemake_run: Path) -> None:
     }
     assert "reference_genome" in ChecksConfig(profile="human-genetics").resolved()
     assert ChecksConfig(enabled=["vus_rate"]).resolved() == ["vus_rate"]
+
+
+def test_a_key_in_the_path_of_an_address_is_masked() -> None:
+    # Ferrum gives Nextflow links that end in the file's name, with the key before it.
+    key = "fwi1." + "A" * 40 + "." + "b-_" * 14
+    link = f"http://node/api/v1/drs/objects/OBJ/stream/{key}/a.fastq.gz"
+    shown = "http://node/api/v1/drs/objects/OBJ/stream/***/a.fastq.gz"
+    assert clean_value({"ref": link, "all": [link]}) == {"ref": shown, "all": [shown]}
+    # Long names with dots are names.
+    plain = "https://ftp/GCF_000001405.40_GRCh38.p14/GCF_000001405.40_GRCh38.p14_genomic.fna.gz"
+    assert clean_value(plain) == plain
