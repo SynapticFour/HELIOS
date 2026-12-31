@@ -32,7 +32,8 @@ Verification **never** trusts the PEM embedded in a report. It loads `*.pub` fro
 |---|---|
 | `HELIOS_KEY_PASSPHRASE` | Encrypts/decrypts the Ed25519 private key |
 | `HELIOS_KEY_DIR` | Directory for `helios key`, and default for `signing_key` and `trusted_keys_dir`. Values set in `helios.toml` win |
-| `FERRUM_URL`, `FERRUM_TOKEN` | Address and access token for `helios ferrum`. The token is not written into the record |
+| `FERRUM_URL`, `FERRUM_TOKEN` | Address and access token for `helios ferrum` and `helios ferrum-watch`. The token is not written into the record |
+| `FERRUM_TOKEN_FILE` | File with that token, for `helios ferrum-watch` |
 | `HELIOS_DASHBOARD_API_KEY` | Required for `helios serve` / `make up` |
 | `HELIOS_DASHBOARD__API_KEY` | Nested alias (prefer the name above) |
 | `HELIOS_*` | Any setting in `helios.toml` (nested with `__`, e.g. `HELIOS_CHECKS__CONTAINER_DIGEST_REQUIRED=false`) |
@@ -83,6 +84,25 @@ helios ferrum <run-id>
 
 It asks Ferrum for the finished run, the origin graph and the checksums of its data. It starts and changes nothing. Run it on Ferrum's machine and the files in the run's folder are hashed as well, containers and engine version are read, and an input that differs from the checksum Ferrum has registered fails the record. From elsewhere, use `--workflow-file` for a local copy of the workflow.
 
+#### Every run, without a command
+
+```bash
+helios ferrum-watch --url http://127.0.0.1:8080 --runs-dir /srv/ferrum/runs
+```
+
+It keeps running, asks Ferrum every 30 seconds for runs that have ended (`--interval`) and seals each one once, failed runs as well. Nothing in the workflow or in Ferrum is changed.
+
+- **The run folders:** `--runs-dir` (or `FERRUM_RUNS_DIR`) names the folder that Ferrum calls `FERRUM_WES_WORK_DIR`. Without it a successful run is found by the paths in its result list. A failed run has no such list, so its record would lack engine, containers and workflow.
+- **Reports:** `<run-id>.json` in `export.output_dir`. A run counts as sealed when its report is there. After a stop or a restart of either side, the missing ones are caught up on.
+- **Old runs** are sealed at the first start, with the time at which that happened, and their files are read for it. `--since 2027-01-01` leaves out what ended earlier.
+- **A run that has just ended** waits for the next round or for a minute, because Ferrum lists the results a moment after the end.
+- **Sign-in:** `--token-file` (read again in every round) or `FERRUM_TOKEN`. An administrator's token shows all runs, anyone else's their own.
+- **A run that Ferrum refused** never started and gets no report. That is logged.
+- **A run that cannot be sealed** is logged once and tried again in every round. The others go on. Without a signing key the command does not start.
+- `--once` does a single round, for cron. Exit 1 if Ferrum did not answer or a run could not be sealed.
+
+Run it as its own user, not as Ferrum's, so that whoever controls Ferrum does not also hold the signing key. A service file and a compose overlay are in [Ferrum's repository](https://github.com/SynapticFour/Ferrum/blob/main/docs/PROVENANCE.md).
+
 ---
 
 ## Checks (fail-closed)
@@ -110,6 +130,7 @@ If a check cannot prove the named property, it **fails or skips**. Skip and info
 |---|---|
 | `helios run -p nextflow\|snakemake\|miniwdl` | Wrap optional command, audit, sign, export. Exit 1 on check fail. For miniwdl, `--work-dir` is the run's folder |
 | `helios ferrum <run-id>` | Seal a finished Ferrum run |
+| `helios ferrum-watch` | Keep running and seal every finished Ferrum run once. `--once` for cron |
 | `helios verify <file>` | Check a report you received. `--files` also compares the files it names |
 | `helios validate <run-id>` | Verify signature against the trust store, re-run checks on stored paths, compare the files. Exit 1 on bad sig, check fail or changed file |
 | `helios key generate` | Requires passphrase or `--allow-unencrypted` |

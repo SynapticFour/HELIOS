@@ -67,6 +67,7 @@ HELIOS typically runs **inside the operator’s trust domain**. Synaptic Four do
 |--------|-------------|----------|
 | Spoofing | Signed reports verified against trusted_keys_dir | Unsigned only with --no-sign / allow_unsigned |
 | Tampering | Digests of inputs, workflow and results; the seal covers the whole report file | Weak if signing skipped |
+| Reports missing | `helios ferrum-watch` writes a missing report again, with the new time of signing | A deleted report is not announced as such |
 | Repudiation | Report metadata; time of signing under the seal (schema 2) | Operator clock trust |
 | Info disclosure | Options and parameters named like a secret are masked, addresses lose query and user | Sample IDs in paths; secrets under other names |
 | DoS | Local tool | N/A |

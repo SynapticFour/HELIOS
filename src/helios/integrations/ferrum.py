@@ -33,7 +33,7 @@ from helios.integrations.nextflow import NextflowRunParser
 from helios.integrations.snakemake import SnakemakeRunParser
 from helios.integrations.sources import clean_url, clean_value
 
-_STATES: dict[str, RunState] = {
+FINISHED_STATES: dict[str, RunState] = {
     "COMPLETE": "complete",
     "EXECUTOR_ERROR": "failed",
     "SYSTEM_ERROR": "failed",
@@ -65,7 +65,7 @@ def _kind(workflow_type: str) -> str:
     return {"NEXTFLOW": "NFL", "SNAKEMAKE": "SMK"}.get(name, name)
 
 
-def _time(value: object) -> datetime | None:
+def parse_time(value: object) -> datetime | None:
     if not isinstance(value, str) or not value:
         return None
     try:
@@ -133,7 +133,7 @@ class FerrumRunReader:
         """Ask Ferrum and, if there is one, read the run's folder."""
         run = self.client.get(f"/ga4gh/wes/v1/runs/{quote(self.run_id, safe='')}")
         state = str(run.get("state"))
-        if state not in _STATES:
+        if state not in FINISHED_STATES:
             raise FerrumError(f"run {self.run_id} is {state}; only a finished run can be sealed")
         request = run.get("request") or {}
         log = run.get("run_log") or {}
@@ -141,7 +141,7 @@ class FerrumRunReader:
         outputs = run.get("outputs") or {}
         folder = self.run_dir or _folder_of(outputs)
         context, containers = self._local_facts(kind, folder)
-        context.run_state = _STATES[state]
+        context.run_state = FINISHED_STATES[state]
         context.exit_code = log.get("exit_code")
         context.platform = SoftwareInfo(name="Ferrum", version=self._version())
         self._add_data(context)
@@ -159,10 +159,10 @@ class FerrumRunReader:
         }
         if isinstance(run.get("tags"), dict) and run["tags"]:
             context.parameters["tags"] = clean_value(run["tags"])
-        start = _time(log.get("start_time"))
+        start = parse_time(log.get("start_time"))
         if start is None:
             raise FerrumError(f"run {self.run_id} has no start time")
-        return FerrumRun(context, containers, start, _time(log.get("end_time")))
+        return FerrumRun(context, containers, start, parse_time(log.get("end_time")))
 
     def _version(self) -> str | None:
         info = self.client.get("/ga4gh/wes/v1/service-info", optional=True) or {}
