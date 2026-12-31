@@ -14,6 +14,8 @@ import pytest
 
 from helios.config import ChecksConfig, HeliosSettings
 from helios.core.audit_record import AuditRecord
+from helios.integrations.cromwell import CromwellRunParser
+from helios.integrations.cwltool import CwltoolRunParser
 from helios.integrations.ferrum import FerrumClient, FerrumError, FerrumRunReader
 from helios.integrations.local_run import record_run
 from helios.integrations.miniwdl import MiniwdlRunParser
@@ -372,6 +374,139 @@ def test_a_run_that_is_not_finished_is_not_sealed(tmp_path: Path) -> None:
         FerrumRunReader(Ferrum(tmp_path, state="RUNNING").client(), "RUN").read()
     with pytest.raises(FerrumError, match="404"):
         FerrumRunReader(Ferrum(tmp_path).client(), "OTHER").read()
+
+
+# ── CWL and Cromwell in Ferrum ───────────────────────────────────────────────
+
+CWL_LOG = """\x1b[1;30mINFO\x1b[0m /usr/local/bin/cwltool 3.1.20260101000000
+\x1b[1;30mINFO\x1b[0m [workflow ] starting step a
+\x1b[1;30mINFO\x1b[0m [job a] /run/tmp/391njqck$ docker \\
+    run \\
+    -i \\
+    --mount=type=bind,source=/run/tmp/391njqck,target=/THUJFv \\
+    --mount=type=bind,source={copy},target=/var/lib/cwl/stg1/reads.txt,readonly \\
+    --mount=type=bind,source=/gone/sum.txt,target=/var/lib/cwl/stg2/sum.txt,readonly \\
+    --workdir=/THUJFv \\
+    --read-only=true \\
+    --rm \\
+    --env=HOME=/THUJFv \\
+    ubuntu:24.04 \\
+    sha256sum \\
+    /var/lib/cwl/stg1/reads.txt > /run/tmp/391njqck/sum.txt
+\x1b[1;30mINFO\x1b[0m [job b] /run/tmp/93huu9g1$ docker \\
+    run \\
+    -i \\
+    --rm \\
+    quay.io/x/y@{digest} \\
+    wc
+\x1b[1;30mINFO\x1b[0m Final process status is success
+"""
+
+
+def cwl_run(root: Path) -> Path:
+    copy = write(root / "tmp" / "tmpzo0nzgcg", "acgtacgt\n")
+    write(root / "stderr.txt", CWL_LOG.format(copy=copy, digest=DIGEST))
+    result = write(root / "out" / "n.txt")
+    outputs = {"o": {"class": "File", "location": result.as_uri(), "basename": "n.txt"}, "n": 1}
+    write(root / "stdout.txt", json.dumps(outputs))
+    write(root / "params.json", json.dumps({"f": {"class": "File", "location": TOKEN_LINK}}))
+    return root
+
+
+def test_cwl_record(tmp_path: Path) -> None:
+    write(tmp_path / "wf" / "two.cwl", "steps:\n  a:\n    run: tools/a.cwl\n  b: {run: '#inside'}")
+    write(tmp_path / "wf" / "tools" / "a.cwl", "requirements: [{$import: ../types.yml}]")
+    write(tmp_path / "wf" / "types.yml", "class: SchemaDefRequirement")
+    parser = CwltoolRunParser(cwl_run(tmp_path / "run"))
+    context = parser.build_run_context((tmp_path / "wf" / "two.cwl").as_uri())
+    assert context.engine is not None and context.engine.version == "3.1.20260101000000"
+    assert context.container_refs == [f"quay.io/x/y@{DIGEST}", "ubuntu:24.04"]
+    assert [path.name for path in context.inputs] == ["tmpzo0nzgcg"]
+    assert [path.name for path in context.artifacts] == ["stdout.txt", "n.txt"]
+    assert context.workflow is not None
+    assert names(context.workflow.files) == ["a.cwl", "two.cwl", "types.yml"]
+    assert "geheim" not in json.dumps(context.parameters)
+    assert context.gaps == []
+
+
+def test_cwl_run_without_the_fetched_copies_says_so(tmp_path: Path) -> None:
+    root = cwl_run(tmp_path / "run")
+    (root / "tmp" / "tmpzo0nzgcg").unlink()
+    context = CwltoolRunParser(root).build_run_context()
+    assert [gap.what for gap in context.gaps] == ["fetched files"]
+    assert [item.name for item in context.reported_inputs] == ["sample.txt"]
+
+
+def test_cwl_run_in_ferrum_is_compared_with_its_checksums(tmp_path: Path) -> None:
+    cwl_run(tmp_path / "RUN")
+    workflow = write(tmp_path / "two.cwl", "class: Workflow")
+    for content, expected in (("acgtacgt\n", "pass"), ("tgcatgca\n", "fail")):
+        ferrum = Ferrum(tmp_path / "RUN", content=content)
+        run = ferrum.run()
+        run["request"].update(workflow_type="CWL", workflow_url=workflow.as_uri())
+        run["outputs"]["output_files"] = [
+            {"path": "out/n.txt", "location": f"file://{tmp_path}/RUN/out/n.txt", "name": "n.txt"}
+        ]
+        ferrum.run = lambda answer=run: answer  # type: ignore[method-assign]
+        record = seal_ferrum(ferrum, tmp_path)
+        assert record.engine is not None and record.engine.name == "cwltool"
+        assert ("integrity" in {gap.what for gap in record.gaps}) == (expected == "fail")
+        assert status(record) == expected
+
+
+def cromwell_run(root: Path, fetched: bool = True) -> Path:
+    call = root / "cromwell-executions" / "w" / "id" / "call-t"
+    if fetched:
+        write(call / "inputs" / "1515144" / "2067426061582660206", "acgtacgt\n")
+    result = write(call / "execution" / "o.txt")
+    reference = write(root.parent / "ref.fa")
+    task = {
+        "callRoot": str(call),
+        "dockerImageUsed": f"ubuntu@{DIGEST}",
+        "inputs": {"f": TOKEN_LINK, "ref": str(reference), "n": 3, "name": "s1"},
+    }
+    inner = {
+        "callRoot": str(call.parent / "call-u"),
+        "runtimeAttributes": {"docker": "quay.io/x/y:1"},
+        "inputs": {"f": str(result)},
+    }
+    metadata = {
+        "workflowName": "w",
+        "status": "Succeeded",
+        "workflowRoot": str(call.parent),
+        "workflowProcessingEvents": [{"cromwellVersion": "91"}],
+        "submittedFiles": {"workflow": 'import "tasks.wdl" as t', "workflowUrl": ""},
+        "calls": {"w.t": [task], "w.sub": [{"subWorkflowMetadata": {"calls": {"s.u": [inner]}}}]},
+        "inputs": {"f": TOKEN_LINK},
+        "outputs": {"w.o": str(result)},
+    }
+    write(root / "cromwell-metadata.json", json.dumps(metadata))
+    return root
+
+
+def test_cromwell_record(tmp_path: Path) -> None:
+    context = CromwellRunParser(cromwell_run(tmp_path / "run")).build_run_context(
+        "https://example.org/w.wdl?token=geheim"
+    )
+    assert context.engine is not None and context.engine.version == "91"
+    assert context.container_refs == ["quay.io/x/y:1", f"ubuntu@{DIGEST}"]
+    # The fetched file under Cromwell's own name, the reference, and not the result of a call.
+    assert sorted(path.name for path in context.inputs) == ["2067426061582660206", "ref.fa"]
+    assert context.reported_inputs == []
+    assert [path.name for path in context.artifacts] == ["o.txt"]
+    assert context.run_state == "complete" and context.pipeline_name == "w"
+    assert context.workflow is not None and context.workflow.files[0].path.endswith("/w.wdl")
+    assert [gap.what for gap in context.gaps] == ["workflow files"]
+    assert "geheim" not in json.dumps(context.parameters) + str(context.workflow)
+
+
+def test_cromwell_run_whose_copies_are_gone(tmp_path: Path) -> None:
+    wdl = write(tmp_path / "wf" / "w.wdl", 'version 1.0\nimport "../tasks/t.wdl" as t')
+    write(tmp_path / "tasks" / "t.wdl", "version 1.0")
+    parser = CromwellRunParser(cromwell_run(tmp_path / "run", fetched=False))
+    context = parser.build_run_context(wdl.as_uri())
+    assert [item.name for item in context.reported_inputs] == ["sample.txt"]
+    assert context.workflow is not None and names(context.workflow.files) == ["t.wdl", "w.wdl"]
 
 
 # ── secrets, profiles ────────────────────────────────────────────────────────

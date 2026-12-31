@@ -7,9 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **CWL and Cromwell runs in Ferrum have a full record.** Until now HELIOS knew neither the engine's version nor the containers of such a run and said so. For CWL it reads what cwltool printed: version, each step's container, the files the steps were given. For Cromwell it reads the metadata file that Ferrum asks for from 0.5.23 on. The files that the engine fetched are hashed and compared with the checksums Ferrum has registered, as for miniwdl and Nextflow. Neither engine names the digest behind an image tag, so a tag counts as not pinned.
+
 ### Security
 
-- **A key in the path of an address no longer reaches a report.** Addresses were cleaned of user, password and query, not of a signed key that stands between two slashes. Ferrum will hand such links to Nextflow, because nf-core pipelines take only addresses that end in the file's name. Anyone who runs a Ferrum newer than 0.5.22 with Nextflow should update HELIOS first.
+- **A key in the path of an address no longer reaches a report.** Addresses were cleaned of user, password and query, not of a signed key that stands between two slashes. Ferrum will hand such links to Nextflow, because nf-core pipelines take only addresses that end in the file's name. Update HELIOS before Ferrum 0.5.23 if you run Nextflow.
 
 ## [0.3.0] - 2026-12-31
 

@@ -7,7 +7,7 @@ import re
 import subprocess
 from collections.abc import Iterable, Sequence
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 from helios.core.audit_record import WorkflowInfo
 from helios.core.persist import hash_files
@@ -65,6 +65,44 @@ def clean_value(value: object, name: str = "") -> object:
     if isinstance(value, str):
         return MASK if value and _SECRET_OPTION.search(name) else clean_text(value)
     return value
+
+
+def strings(value: object) -> list[str]:
+    """Every text in a JSON value."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [text for item in value.values() for text in strings(item)]
+    if isinstance(value, list):
+        return [text for item in value for text in strings(item)]
+    return []
+
+
+def local_path(address: str, base: Path) -> Path | None:
+    """The path behind an address or a relative name, or None if it lies on another machine."""
+    parts = urlsplit(address)
+    if parts.scheme == "file":
+        return Path(unquote(parts.path))
+    if parts.scheme:
+        return None
+    return base / address
+
+
+def linked_files(main: Path, link: re.Pattern[str]) -> list[Path]:
+    """A workflow file and the files it names, directly or through another one."""
+    found: dict[Path, None] = {}
+    waiting = [main.resolve()]
+    while waiting:
+        file = waiting.pop(0)
+        if file in found or not file.is_file():
+            continue
+        found[file] = None
+        text = file.read_text(encoding="utf-8", errors="replace")
+        for name in link.findall(text):
+            target = local_path(name, file.parent)
+            if target is not None:
+                waiting.append(target.resolve())
+    return list(found)
 
 
 def source_files(

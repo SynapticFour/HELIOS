@@ -28,6 +28,8 @@ from helios.core.audit_record import (
 )
 from helios.core.hasher import sha256_file
 from helios.core.run_context import RunContext
+from helios.integrations.cromwell import METADATA, CromwellRunParser
+from helios.integrations.cwltool import CwltoolRunParser
 from helios.integrations.miniwdl import MiniwdlRunParser
 from helios.integrations.nextflow import NextflowRunParser
 from helios.integrations.snakemake import SnakemakeRunParser
@@ -140,7 +142,9 @@ class FerrumRunReader:
         kind = _kind(str(request.get("workflow_type", "")))
         outputs = run.get("outputs") or {}
         folder = self.run_dir or _folder_of(outputs)
-        context, containers = self._local_facts(kind, folder)
+        context, containers = self._local_facts(
+            kind, folder, str(request.get("workflow_url") or "")
+        )
         context.run_state = FINISHED_STATES[state]
         context.exit_code = log.get("exit_code")
         context.platform = SoftwareInfo(name="Ferrum", version=self._version())
@@ -170,10 +174,17 @@ class FerrumRunReader:
         return str(version) if version else None
 
     def _local_facts(
-        self, kind: str, folder: Path | None
+        self, kind: str, folder: Path | None, workflow_url: str
     ) -> tuple[RunContext, list[ContainerRecord]]:
         parser: MiniwdlRunParser | NextflowRunParser | SnakemakeRunParser | None = None
         if folder is not None:
+            other: CromwellRunParser | CwltoolRunParser | None = None
+            if kind == "WDL" and (folder / METADATA).is_file():
+                other = CromwellRunParser(folder)
+            elif kind == "CWL" and (folder / "stderr.txt").is_file():
+                other = CwltoolRunParser(folder)
+            if other is not None:
+                return other.build_run_context(workflow_url), other.get_containers()
             if kind == "WDL" and (folder / "miniwdl").is_dir():
                 parser = MiniwdlRunParser(folder / "miniwdl")
             elif kind == "NFL":
@@ -304,7 +315,7 @@ class FerrumRunReader:
 
     def _compare(self, context: RunContext) -> None:
         """Did the engine read what Ferrum has registered?"""
-        if not context.inputs:
+        if not context.inputs or any(gap.what == "fetched files" for gap in context.gaps):
             return
         sizes = {path.stat().st_size for path in context.inputs if path.is_file()}
         hashes: set[str] | None = None

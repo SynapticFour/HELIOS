@@ -14,7 +14,7 @@ from helios.integrations.containers import (
     is_digest_pinned,
     split_container,
 )
-from helios.integrations.sources import clean_url, clean_value, describe_workflow
+from helios.integrations.sources import clean_url, clean_value, describe_workflow, strings
 
 _VERSION = re.compile(r'miniwdl :: version: "v?([^"]+)"')
 # Docker names the digest it used; the other backends name only the image that was asked for.
@@ -102,15 +102,15 @@ class MiniwdlRunParser:
         for listing in sorted(self.run_dir.rglob("inputs.json")):
             parts = listing.relative_to(self.run_dir).parts
             if "work" not in parts and parts[0] != "download":
-                found.update(dict.fromkeys(_strings(self._json(listing))))
+                found.update(dict.fromkeys(strings(self._json(listing))))
         return list(found)
 
     def _downloads(self) -> dict[str, Path]:
         """Address and local copy of each file that miniwdl fetched for this run."""
         found: dict[str, Path] = {}
         for folder in (self.run_dir / "download").glob("*"):
-            addresses = [t for t in _strings(self._json(folder / "inputs.json")) if "://" in t]
-            copies = [Path(t) for t in _strings(self._json(folder / "outputs.json"))]
+            addresses = [t for t in strings(self._json(folder / "inputs.json")) if "://" in t]
+            copies = [Path(t) for t in strings(self._json(folder / "outputs.json"))]
             if len(addresses) == 1 and len(copies) == 1 and copies[0].exists():
                 found[addresses[0]] = copies[0]
         return found
@@ -121,7 +121,7 @@ class MiniwdlRunParser:
         if not listing.is_file():
             return []
         found: dict[Path, None] = {listing: None}
-        for text in _strings(self._json(listing)):
+        for text in strings(self._json(listing)):
             path = Path(text)
             if not path.is_absolute() or not path.exists():
                 continue
@@ -166,13 +166,3 @@ class MiniwdlRunParser:
 
 def _as_dict(value: object) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
-
-
-def _strings(value: object) -> list[str]:
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, dict):
-        return [text for item in value.values() for text in _strings(item)]
-    if isinstance(value, list):
-        return [text for item in value for text in _strings(item)]
-    return []

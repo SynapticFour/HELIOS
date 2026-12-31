@@ -71,6 +71,15 @@ Verification **never** trusts the PEM embedded in a report. It loads `*.pub` fro
 | Engine version | `.nextflow.log` | log of the run, or `snakemake --version` | `workflow.log` |
 | Containers | trace, or each task's `.command.run` | metadata. Conda environments: hash of the definition | `task.log`, with the digest that was used if Docker ran it |
 
+In Ferrum also CWL and Cromwell:
+
+| Part | CWL (cwltool) | WDL with Cromwell, Ferrum 0.5.23 or newer |
+|---|---|---|
+| Inputs | files named in the request and in the steps' commands, fetched ones too | files named by the calls, fetched ones too |
+| Workflow | the file and what it names with `run`, `$import`, `$include`, if they lie on this machine | the file and its imports, if they lie on this machine. From an address: the main file, and a note if it imports others |
+| Engine version | `stderr.txt` | `cromwell-metadata.json` |
+| Containers | each step's command in `stderr.txt`, without digest | the same file, with the digest only if Cromwell looked it up |
+
 What was not found stands under `gaps`, with the reason. Files are named with path, size and SHA-256. All inputs are read once for that, which takes time with large ones.
 
 Values of options and parameters whose name contains token, password, secret, credential or `api_key` are masked. Addresses lose user, password, query and fragment. Do not pass secrets under other names.
