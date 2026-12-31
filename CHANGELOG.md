@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-31
+
+### Fixed
+
+- **Inputs of a Nextflow task that lie in a folder of the task are found.** Many nf-core steps ask for `input1/reads.fastq.gz`. HELIOS looked only at the top of each task's folder, so such files were not hashed. In Ferrum the record then failed, because no file read had the registered checksum. Found with nf-core/viralrecon.
+
 ## [0.4.0] - 2026-12-31
 
 ### Added

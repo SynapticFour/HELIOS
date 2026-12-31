@@ -93,6 +93,18 @@ def nextflow_run(tmp_path: Path) -> Path:
     return tmp_path
 
 
+def test_nextflow_input_in_a_folder_of_the_task(nextflow_run: Path) -> None:
+    # nf-core's CAT_FASTQ asks for "input1/reads.fastq.gz".
+    task = nextflow_run / "work" / "f2" / "46b356793a86d9b5b3bc92b5ba078c"
+    (task / "input1").mkdir()
+    fetched = write(nextflow_run / "work" / "stage-1b" / "ef" / "01" / "lane1.fastq.gz")
+    (task / "input1" / "lane1.fastq.gz").symlink_to(fetched)
+    (task / "input1" / "gone.txt").symlink_to(nextflow_run / "not-there")
+    (task / "input1" / "back").symlink_to(task)  # a circle must not trap the search
+    found = NextflowRunParser(nextflow_run, nextflow_run / "results").get_inputs()
+    assert [path.name for path in found].count("lane1.fastq.gz") == 1
+
+
 def test_nextflow_record_names_inputs_workflow_and_engine(nextflow_run: Path) -> None:
     record = seal("nextflow", nextflow_run)
     # The user's file and the fetched one. Not a task's own output, not an earlier run's file.

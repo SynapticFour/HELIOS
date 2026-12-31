@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shlex
+from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -240,13 +241,13 @@ class NextflowRunParser:
 
         Nextflow links the inputs into each task's folder. What such a link leads to outside
         the work folder came from the user. ``stage-*`` holds files fetched from elsewhere.
+        A task may ask for its inputs in folders of its own, as nf-core's CAT_FASTQ does with
+        ``input1/reads.fastq.gz``.
         """
         root = Path(os.path.realpath(self.work_root()))
         found: set[Path] = set()
         for folder in self.task_folders():
-            for entry in folder.iterdir():
-                if not entry.is_symlink() or not entry.exists():
-                    continue
+            for entry in _links_below(folder):
                 real = Path(os.path.realpath(entry))
                 if root in real.parents and not real.relative_to(root).parts[0].startswith("stage"):
                     continue
@@ -464,6 +465,15 @@ def build_context(work_dir: Path, output_dir: Path, pipeline_name: str) -> RunCo
     if context.pipeline_name != "unknown-pipeline":
         return context
     return replace(context, pipeline_name=pipeline_name)
+
+
+def _links_below(folder: Path) -> Iterator[Path]:
+    """Every link in a folder that leads somewhere, at any depth, without following one."""
+    for here, folders, files in os.walk(folder):
+        for name in (*folders, *files):
+            entry = Path(here) / name
+            if entry.is_symlink() and entry.exists():
+                yield entry
 
 
 def _known(value: str) -> str | None:
