@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
 ### Added
 
 - **CWL and Cromwell runs in Ferrum have a full record.** Until now HELIOS knew neither the engine's version nor the containers of such a run and said so. For CWL it reads what cwltool printed: version, each step's container, the files the steps were given. For Cromwell it reads the metadata file that Ferrum asks for from 0.5.23 on. The files that the engine fetched are hashed and compared with the checksums Ferrum has registered, as for miniwdl and Nextflow. Neither engine names the digest behind an image tag, so a tag counts as not pinned.
