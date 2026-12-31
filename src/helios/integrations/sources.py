@@ -14,15 +14,22 @@ from helios.core.persist import hash_files
 
 _SECRET_OPTION = re.compile(r"(token|password|passwd|secret|credential|api[-_]?key)", re.IGNORECASE)
 _URL = re.compile(r"[a-z][a-z0-9+.-]*://[^\s'\"]+", re.IGNORECASE)
+# A folder in an address that is a key: three parts joined by dots, the last two long and random,
+# as in a JWT. Ferrum hands Nextflow such links, because they have to end in the file's name.
+_KEY_IN_PATH = re.compile(r"/[\w-]+\.[\w-]{20,}\.[\w-]{20,}(?=/)")
 MASK = "***"
 
 
 def clean_url(url: str) -> str:
-    """Drop user, password, query and fragment. A signed link in a report would be a key."""
+    """Drop user, password, query, fragment and a key in the path.
+
+    A signed link in a report would be a key.
+    """
     parts = urlsplit(url)
     if not parts.scheme or not parts.netloc:
         return url
-    return urlunsplit((parts.scheme, parts.netloc.rsplit("@", 1)[-1], parts.path, "", ""))
+    path = _KEY_IN_PATH.sub(f"/{MASK}", parts.path)
+    return urlunsplit((parts.scheme, parts.netloc.rsplit("@", 1)[-1], path, "", ""))
 
 
 def clean_text(text: str) -> str:

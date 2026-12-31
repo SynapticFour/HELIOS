@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- **A key in the path of an address no longer reaches a report.** Addresses were cleaned of user, password and query, not of a signed key that stands between two slashes. Ferrum will hand such links to Nextflow, because nf-core pipelines take only addresses that end in the file's name. Anyone who runs a Ferrum newer than 0.5.22 with Nextflow should update HELIOS first.
+
 ## [0.3.0] - 2026-12-31
 
 ### Added
