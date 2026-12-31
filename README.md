@@ -21,7 +21,7 @@ Conformance of a running HTTP API stays in [Helix](https://github.com/SynapticFo
 - `make prove` signs a fixture chain and rejects a tampered chain. No Nextflow and no network. Registry: TOOL-HELIOS-STATUS-001.
 - `helios verify <report.json> --keys <dir>` checks a report you were sent, without running HELIOS yourself. It verifies against the keys you trust, never against a key carried inside the report, and says plainly what a held signature does and does not prove. Free, like the rest of HELIOS: a signature nobody outside can check is a claim, not evidence.
 - `helios report <run-id> --format rocrate` writes a Workflow Run RO-Crate, the open format that Galaxy and Nextflow's nf-prov write too.
-- The package name is `helios-audit`. `pyproject.toml` and PyPI are `0.4.0`, from tag `v0.4.0`: pin it as `helios-audit==0.4.0`. Later changes on the default branch are in `CHANGELOG.md` under "Unreleased".
+- The package name is `helios-audit`. `pyproject.toml` and PyPI are `0.4.1`, from tag `v0.4.1`: pin it as `helios-audit==0.4.1`. Later changes on the default branch are in `CHANGELOG.md` under "Unreleased".
 
 ## Limits
 
