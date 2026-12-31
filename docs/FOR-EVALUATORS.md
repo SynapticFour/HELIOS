@@ -17,7 +17,7 @@ Apache License 2.0 — see [LICENSE](../LICENSE).
 | Claim | Evidence |
 |-------|----------|
 | Fixture sign / tamper reject | `make prove` (no Nextflow, no Ferrum, no network) |
-| Inputs, workflow, engine and containers in the record | `tests/test_run_records.py`. Tried by hand on 2026-12-29 with Snakemake 9.27.2, Nextflow 25.10.2, and miniwdl 1.16.0 in Ferrum 0.5.19, one small workflow each |
+| Inputs, workflow, engine and containers in the record | `tests/test_run_records.py`. Tried by hand on 2026-12-29 with Snakemake 9.27.2, Nextflow 25.10.2, and miniwdl 1.16.0 in Ferrum 0.5.19, one small workflow each. On 2026-12-31 cwltool 3.3 and Cromwell 91 in Ferrum, and 378 runs of the CWL conformance tests sealed in one pass |
 | Seal covers the whole file, old reports stay valid | `tests/test_seal.py`, with a report made by the published 0.1.4 |
 | RO-Crate follows Workflow Run Crate 0.5 | `scripts/validate-crate.sh`, CI job `crate` |
 | Coverage gate | `make test` (`pytest --cov-fail-under=80`) — not the same as `make prove` |
