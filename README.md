@@ -16,7 +16,7 @@ Conformance of a running HTTP API stays in [Helix](https://github.com/SynapticFo
 
 ## What it does
 
-- `helios run` reads what Nextflow, Snakemake or miniwdl left on disk and seals it. `helios ferrum <run-id>` does the same for a finished run in Ferrum, over its API, and changes nothing there. HELIOS orchestrates none of them.
+- `helios run` reads what Nextflow, Snakemake or miniwdl left on disk and seals it. `helios ferrum <run-id>` does the same for a finished run in Ferrum, over its API, and changes nothing there. `helios ferrum-watch` keeps running and does it for every finished run on its own. HELIOS orchestrates none of them.
 - A record says what is missing. Without inputs, workflow or results it fails its own check.
 - `make prove` signs a fixture chain and rejects a tampered chain. No Nextflow and no network. Registry: TOOL-HELIOS-STATUS-001.
 - `helios verify <report.json> --keys <dir>` checks a report you were sent, without running HELIOS yourself. It verifies against the keys you trust, never against a key carried inside the report, and says plainly what a held signature does and does not prove. Free, like the rest of HELIOS: a signature nobody outside can check is a claim, not evidence.

@@ -7,9 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+### Added
+
+- **`helios ferrum-watch` seals every finished Ferrum run on its own.** Until now somebody had to call `helios ferrum <run-id>` for each run, and a record that depends on being remembered has holes. The command keeps running, also when Ferrum is away for a while, writes one report per run, and catches up on what is missing after a restart. Failed runs are sealed as failed. Nothing changes in the workflow or in Ferrum. Details: [docs/operator.md](docs/operator.md#every-run-without-a-command).
+- `FERRUM_TOKEN_FILE` / `--token-file` for a token that is renewed while the command runs.
+
+## [0.2.0] - 2026-12-30
+
 A record now says what ran on what. Found by sealing one real run each with Snakemake 9,
 Nextflow 25.10 and Ferrum 0.5.19. Reasons: [ADR 0004](docs/decisions/0004-complete-run-record.md).
-**New record format (schema 2.0): raise the version to 0.2.0.** Old reports stay valid.
+**New record format (schema 2.0).** Old reports stay valid.
 
 ### Security
 

@@ -45,7 +45,13 @@ from helios.dashboard.app import create_app
 from helios.export.json_export import export_json
 from helios.export.pdf_export import export_pdf
 from helios.export.rocrate import export_rocrate
-from helios.integrations.ferrum import FerrumClient, FerrumError, FerrumRunReader
+from helios.integrations.ferrum import (
+    FerrumClient,
+    FerrumError,
+    FerrumRunReader,
+    parse_time,
+)
+from helios.integrations.ferrum_watch import FerrumWatcher
 from helios.integrations.local_run import ENGINES, record_run
 from helios.integrations.snakemake_wrapper import wrap_snakemake
 
@@ -287,22 +293,130 @@ def ferrum(
     try:
         enabled = get_check_registry().resolve_enabled(settings.checks.resolved())
         client = FerrumClient(url, os.environ.get("FERRUM_TOKEN"))
-        run = FerrumRunReader(client, run_id, workflow_file, run_dir).read()
-        record = build_record(
-            run.context,
-            settings,
-            enabled=enabled,
-            containers=run.containers,
-            start_time=run.start_time,
-            end_time=run.end_time,
-        )
-        record = persist_record(record, settings, sign=not no_sign)
+        reader = FerrumRunReader(client, run_id, workflow_file, run_dir)
+        record = _seal_ferrum(reader, settings, enabled, sign=not no_sign)
     except (FerrumError, SigningRequiredError) as exc:
         console.print(Text(str(exc), style="red"))
         raise typer.Exit(code=1) from exc
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
     _finish(record, settings, export_format)
+
+
+def _seal_ferrum(
+    reader: FerrumRunReader, settings: HeliosSettings, enabled: list[str], *, sign: bool
+) -> AuditRecord:
+    run = reader.read()
+    record = build_record(
+        run.context,
+        settings,
+        enabled=enabled,
+        containers=run.containers,
+        start_time=run.start_time,
+        end_time=run.end_time,
+    )
+    return persist_record(record, settings, sign=sign)
+
+
+@app.command("ferrum-watch")
+def ferrum_watch(
+    url: Annotated[
+        str, typer.Option("--url", envvar="FERRUM_URL", help="Address of Ferrum.")
+    ] = "http://127.0.0.1:8080",
+    token_file: Annotated[
+        Path | None,
+        typer.Option(
+            "--token-file",
+            envvar="FERRUM_TOKEN_FILE",
+            help="File with the access token. Read in every round, so it can be renewed.",
+        ),
+    ] = None,
+    runs_dir: Annotated[
+        Path | None,
+        typer.Option(
+            "--runs-dir",
+            envvar="FERRUM_RUNS_DIR",
+            help="Ferrum's folder of all runs (its FERRUM_WES_WORK_DIR), as it is found here.",
+        ),
+    ] = None,
+    interval: Annotated[
+        float, typer.Option("--interval", min=1, help="Seconds between two rounds.")
+    ] = 30,
+    since: Annotated[
+        str | None,
+        typer.Option("--since", help="Leave out runs that ended before this day or time (UTC)."),
+    ] = None,
+    once: Annotated[bool, typer.Option("--once", help="One round, for cron or a timer.")] = False,
+    config: Annotated[Path | None, typer.Option("--config", "-c")] = None,
+) -> None:
+    """Seal every finished Ferrum run on its own, one report per run in export.output_dir.
+
+    Runs until it is stopped. A Ferrum that is away is asked again. The access token comes from
+    --token-file or FERRUM_TOKEN; which runs are sealed depends on what that account may see.
+    """
+    settings = load_config(_settings_path(config))
+    logging.basicConfig(level=settings.log_level.upper())
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    start = None
+    if since is not None:
+        start = parse_time(since)
+        if start is None:
+            raise typer.BadParameter(f"not a day or time: {since}")
+        if start.tzinfo is None:
+            start = start.replace(tzinfo=UTC)
+    try:
+        enabled = get_check_registry().resolve_enabled(settings.checks.resolved())
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    if runs_dir is not None and not os.access(runs_dir, os.R_OK | os.X_OK):
+        raise typer.BadParameter(f"cannot be read: {runs_dir}")
+    if not settings.signing_key.exists():
+        console.print(
+            f"[red]Signing key not found at {settings.signing_key}. "
+            "Run `helios key generate`.[/red]"
+        )
+        raise typer.Exit(code=1)
+
+    def seal(client: FerrumClient, run_id: str) -> AuditRecord:
+        # A failed run has no list of results that would name its folder.
+        own = runs_dir / run_id if runs_dir is not None else None
+        folder = own if own is not None and own.is_dir() else None
+        reader = FerrumRunReader(client, run_id, run_dir=folder)
+        return _seal_ferrum(reader, settings, enabled, sign=True)
+
+    reports = settings.export.output_dir
+    watcher = FerrumWatcher(reports, seal, start)
+    watch_log = logging.getLogger("helios.ferrum_watch")
+    watch_log.info("watching %s, reports go to %s", url, reports)
+    problem = ""
+    while True:
+        try:
+            token = (
+                token_file.read_text(encoding="utf-8").strip()
+                if token_file is not None
+                else os.environ.get("FERRUM_TOKEN")
+            )
+            done = watcher.round(FerrumClient(url, token))
+            if problem:
+                watch_log.info("Ferrum answers again")
+            problem = ""
+        except SigningRequiredError as exc:
+            console.print(Text(str(exc), style="red"))
+            raise typer.Exit(code=1) from exc
+        except (FerrumError, OSError) as exc:
+            if str(exc) != problem:
+                watch_log.warning("this round was not possible: %s", exc)
+            problem = str(exc)
+            if once:
+                raise typer.Exit(code=1) from exc
+        else:
+            if once:
+                console.print(
+                    f"{done.sealed} sealed, {done.not_sealed} could not be sealed, "
+                    f"{done.waiting} ended less than a minute ago"
+                )
+                raise typer.Exit(code=1 if done.not_sealed else 0)
+        time.sleep(interval)
 
 
 @app.command("solum-audit")
