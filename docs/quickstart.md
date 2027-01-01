@@ -5,14 +5,20 @@
 The public status is Early use. Registry: HELIOS-MATURITY-001. Install from PyPI (see [RELEASING.md](../RELEASING.md)):
 
 ```bash
+python3 -m venv .venv && . .venv/bin/activate
 pip install helios-audit
+helios --version
 ```
+
+The first line makes a Python environment of its own. Ubuntu and Debian refuse `pip install` without one.
+In a new terminal, activate it again: `. .venv/bin/activate`.
 
 From a clone:
 
 ```bash
 git clone https://github.com/SynapticFour/HELIOS.git
 cd HELIOS
+python3 -m venv .venv && . .venv/bin/activate
 pip install -e .
 ```
 

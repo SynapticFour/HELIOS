@@ -7,6 +7,7 @@ Thank you for helping improve HELIOS.
 ```bash
 python -m venv .venv
 source .venv/bin/activate
+python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 ```
 

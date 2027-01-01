@@ -104,3 +104,11 @@ def test_runs_routes_filters_and_delete(tmp_path: Path) -> None:
         assert deleted.status_code == 200
         missing = client.delete(f"/api/v1/runs/{good.run_id}", headers=auth)
         assert missing.status_code == 404
+
+
+def test_cli_names_its_version() -> None:
+    from helios import __version__
+
+    result = CliRunner().invoke(app, ["--version"])
+    assert result.exit_code == 0
+    assert result.output.strip() == f"helios {__version__}"

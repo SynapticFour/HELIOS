@@ -4,6 +4,7 @@
 
 ```bash
 git clone https://github.com/SynapticFour/HELIOS.git && cd HELIOS
+python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 make prove
 ```
