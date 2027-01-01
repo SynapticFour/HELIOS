@@ -12,7 +12,7 @@ requires-python = ">=3.11"
 authors = [
   { name = "HELIOS Contributors" }
 ]
-keywords = ["genomics", "audit", "nextflow", "snakemake", "compliance", "iso15189"]
+keywords = ["genomics", "audit", "nextflow", "snakemake", "provenance"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Science/Research",
