@@ -23,7 +23,7 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
 dependencies = [
-  "typer[all]>=0.12",
+  "typer>=0.12",
   "pydantic>=2.7",
   "pydantic-settings>=2.3",
   "sqlmodel>=0.0.19",

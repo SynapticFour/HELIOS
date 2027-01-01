@@ -9,6 +9,7 @@ Python 3.11 or newer. The package name is `helios-audit`.
 ## In this repository
 
 ```bash
+python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 make prove
 ```

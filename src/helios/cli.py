@@ -25,6 +25,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from helios import __version__
 from helios.checks import CheckRegistry, get_check_registry, overall_status
 from helios.config import HeliosSettings, load_config
 from helios.core.audit_record import (
@@ -62,6 +63,24 @@ app.add_typer(key_app, name="key")
 app.add_typer(config_app, name="config")
 console = Console()
 logger = logging.getLogger("helios.cli")
+
+
+def _print_version(wanted: bool) -> None:
+    if wanted:
+        typer.echo(f"helios {__version__}")
+        raise typer.Exit
+
+
+@app.callback()
+def _main(
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version", callback=_print_version, is_eager=True, help="Show the version and exit."
+        ),
+    ] = False,
+) -> None:
+    pass
 
 
 def _settings_path(config: Path | None) -> str | None:

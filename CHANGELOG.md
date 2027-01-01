@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Found by following the guides as a new user.
+
+### Added
+
+- `helios --version`.
+
+### Fixed
+
+- The guides install into a Python environment of its own. On Ubuntu and Debian `pip install` refuses anything else, and the next command, `make prove`, did not find `pytest`.
+- No more warning about `typer[all]` during installation.
+
 ## [0.4.1] - 2026-12-31
 
 ### Fixed

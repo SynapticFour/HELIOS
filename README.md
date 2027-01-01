@@ -38,6 +38,7 @@ Conformance of a running HTTP API stays in [Helix](https://github.com/SynapticFo
 Prerequisites: Python 3.11 or newer.
 
 ```bash
+python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 make prove
 ```
